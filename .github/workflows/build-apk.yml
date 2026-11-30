@@ -22,6 +22,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.4'
+      - name: Ensure fixed signing keystore exists
+        working-directory: android-app/app
+        run: |
+          if [ ! -f debug-fixed.keystore ]; then
+            keytool -genkeypair -v -keystore debug-fixed.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CCU Tiempos,O=CCU,C=CL"
+          fi
       - name: Build Debug APK
         working-directory: android-app
         run: gradle assembleDebug --no-daemon
@@ -30,7 +36,7 @@ jobs:
           cp android-app/app/build/outputs/apk/debug/app-debug.apk CCU-Tiempos.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CCU-Tiempos.apk
+          git add CCU-Tiempos.apk android-app/app/debug-fixed.keystore
           if ! git diff --cached --quiet; then
             git commit -m "Build CCU-Tiempos.apk"
             git pull --rebase origin main
