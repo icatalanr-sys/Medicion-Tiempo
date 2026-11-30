@@ -483,23 +483,19 @@
     </main>
   </div>
 
-  <!-- MINI WIDGET FLOTANTE -->
-  <div id="mini-timer-widget" class="hidden" style="position:fixed; bottom:38px; right:10px; z-index:250; background:#0f172a; color:#fff; border:2px solid var(--primary); border-radius:14px; padding:10px 12px; box-shadow:0 10px 25px rgba(0,0,0,0.35); min-width:230px; max-width:92vw;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
-      <strong id="mw-patente" style="font-size:15px;">--</strong>
+  <!-- MINI WIDGET FLOTANTE MULTI-CAMIÓN -->
+  <div id="mini-timer-widget" class="hidden" style="position:fixed; bottom:38px; right:10px; z-index:250; background:#0f172a; color:#fff; border:2px solid var(--primary); border-radius:14px; padding:10px 12px; box-shadow:0 10px 25px rgba(0,0,0,0.35); min-width:250px; max-width:92vw; max-height:55vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+      <strong id="mw-header-title" style="font-size:13px;">📌 Tiempos (0)</strong>
       <div style="display:flex; gap:4px; align-items:center;">
         <button type="button" onclick="activarPiPWidget()" title="Ventana flotante sobre otras páginas (PiP)" style="background:#1e293b; color:#fff; border:1px solid #475569; border-radius:6px; padding:3px 7px; font-size:11px; cursor:pointer; font-weight:700;">📺 Flotar</button>
         <button type="button" onclick="cerrarMiniWidget()" title="Cerrar widget" style="background:none; color:#94a3b8; border:none; font-size:15px; cursor:pointer; padding:2px 4px;">✕</button>
       </div>
     </div>
-    <div id="mw-eett" style="font-size:11px; color:#cbd5e1; margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-      <span id="mw-timer" style="font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; color:#4ade80;">00:00</span>
-      <button type="button" class="btn btn-stop btn-sm" style="min-height:36px; padding:6px 12px; font-size:13px;" onclick="pararDesdeMiniWidget()">⏹ PARAR</button>
-    </div>
+    <div id="mw-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 
-  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.14 · Novedades</button>
+  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.15 · Novedades</button>
 
   <!-- MODAL NOVEDADES / ACTUALIZACIONES -->
   <div id="modal-novedades" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:320; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalNovedades()">
@@ -591,7 +587,7 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwcS_MhVJN53YzKW7vGoLOCHt6WRuGv_zA8hKX3epi6X456P5pP09OrnS8A1-kogkH8nA/exec';
-    const CLIENT_APP_VERSION = '4.14';
+    const CLIENT_APP_VERSION = '4.15';
     const STORAGE_SESSION_KEY = 'pn8000_pwa_session';
     const STORAGE_OFFLINE_QUEUE_KEY = 'pn8000_pwa_offline_queue';
     const STORAGE_OFFLINE_CACHE_KEY = 'pn8000_pwa_offline_cache';
@@ -1165,38 +1161,64 @@
       actualizarMiniWidgetTick(ahora, metaMs);
     }
 
-    // ==================== MINI WIDGET FLOTANTE & PICTURE-IN-PICTURE ====================
-    let miniWidgetId = null;
+    // ==================== MINI WIDGET FLOTANTE MULTI-CAMIÓN & PiP ====================
+    let miniWidgetIds = [];
     let pipWindowRef = null;
     let pipCanvasInterval = null;
 
     function abrirMiniWidget(idRegistro) {
-      miniWidgetId = idRegistro;
       const a = activosList.find(x => x.idRegistro === idRegistro);
-      if (a && window.AndroidWidget && typeof window.AndroidWidget.startFloating === 'function') {
+      if (!a) return;
+      if (window.AndroidWidget && typeof window.AndroidWidget.startFloating === 'function') {
         const cardEl = document.querySelector(`#card-${idRegistro} .timer-display`);
         const baseElapsed = cardEl ? (Number(cardEl.dataset.elapsed) || 0) : (Number(a.elapsedMs) || 0);
         const syncAt = cardEl ? (Number(cardEl.dataset.sync) || Date.now()) : Date.now();
         const startEpochMs = syncAt - baseElapsed;
         const metaMin = Number(appConfig.META_MINUTOS) || 45;
         window.AndroidWidget.startFloating(String(a.idRegistro), String(a.patente || ''), String(a.eett || ''), startEpochMs, metaMin);
+        toast(`📌 ${a.patente} añadido al widget flotante.`);
         return;
       }
-      const w = document.getElementById('mini-timer-widget');
-      if (w) w.classList.remove('hidden');
+      if (!miniWidgetIds.includes(idRegistro)) miniWidgetIds.push(idRegistro);
+      renderMiniWidgetRows();
+      document.getElementById('mini-timer-widget').classList.remove('hidden');
       actualizarMiniWidgetTick(Date.now(), (Number(appConfig.META_MINUTOS) || 45) * 60000);
+    }
+
+    function renderMiniWidgetRows() {
+      miniWidgetIds = miniWidgetIds.filter(id => activosList.some(x => x.idRegistro === id));
+      document.getElementById('mw-header-title').textContent = `📌 Tiempos (${miniWidgetIds.length})`;
+      if (miniWidgetIds.length === 0) { cerrarMiniWidget(); return; }
+      document.getElementById('mw-lista').innerHTML = miniWidgetIds.map(id => {
+        const a = activosList.find(x => x.idRegistro === id);
+        if (!a) return '';
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#1e293b; border-radius:10px; padding:6px 8px;">
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:800;">🚛 ${a.patente}</div>
+              <div id="mw-t-${id}" style="font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; color:#4ade80;">00:00</div>
+            </div>
+            <div style="display:flex; gap:4px; align-items:center;">
+              <button type="button" class="btn btn-stop btn-sm" style="min-height:32px; padding:4px 10px; font-size:12px;" onclick="pararDesdeMiniWidget('${id}')">⏹ PARAR</button>
+              <button type="button" onclick="quitarDeMiniWidget('${id}')" style="background:none; color:#94a3b8; border:none; font-size:14px; cursor:pointer; padding:2px 4px;">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function quitarDeMiniWidget(idRegistro) {
+      miniWidgetIds = miniWidgetIds.filter(x => x !== idRegistro);
+      renderMiniWidgetRows();
     }
 
     window.pararDesdeWidgetNativo = function(idRegistro) {
       const a = activosList.find(x => x.idRegistro === idRegistro);
-      if (a) {
-        finalizarDescargaApp(a.idRegistro, a.patente);
-      }
-      cerrarMiniWidget();
+      if (a) finalizarDescargaApp(a.idRegistro, a.patente);
+      quitarDeMiniWidget(idRegistro);
     };
 
     function cerrarMiniWidget() {
-      miniWidgetId = null;
+      miniWidgetIds = [];
       const w = document.getElementById('mini-timer-widget');
       if (w) w.classList.add('hidden');
       if (pipWindowRef && !pipWindowRef.closed) { try { pipWindowRef.close(); } catch (e) {} }
@@ -1205,65 +1227,48 @@
     }
 
     function actualizarMiniWidgetTick(ahora, metaMs) {
-      if (!miniWidgetId) return;
-      const a = activosList.find(x => x.idRegistro === miniWidgetId);
-      if (!a) { cerrarMiniWidget(); return; }
-      const cardEl = document.querySelector(`#card-${miniWidgetId} .timer-display`);
-      const timerTxt = cardEl ? cardEl.textContent : '00:00';
-      document.getElementById('mw-patente').textContent = '🚛 ' + a.patente;
-      document.getElementById('mw-eett').textContent = a.eett || '';
-      const tEl = document.getElementById('mw-timer');
-      tEl.textContent = timerTxt;
-      const baseElapsed = cardEl ? (Number(cardEl.dataset.elapsed) || 0) : (Number(a.elapsedMs) || 0);
-      const syncAt = cardEl ? (Number(cardEl.dataset.sync) || ahora) : ahora;
-      const diff = Math.max(0, baseElapsed + (ahora - syncAt));
-      tEl.style.color = diff > metaMs ? '#f87171' : '#4ade80';
-      if (pipWindowRef && !pipWindowRef.closed) {
-        const pt = pipWindowRef.document.getElementById('pip-timer');
-        if (pt) { pt.textContent = timerTxt; pt.style.color = diff > metaMs ? '#dc2626' : '#007a33'; }
+      if (miniWidgetIds.length === 0) return;
+      const vigentes = miniWidgetIds.filter(id => activosList.some(x => x.idRegistro === id));
+      if (vigentes.length !== miniWidgetIds.length) {
+        miniWidgetIds = vigentes;
+        renderMiniWidgetRows();
+        if (miniWidgetIds.length === 0) return;
       }
+      miniWidgetIds.forEach(id => {
+        const a = activosList.find(x => x.idRegistro === id);
+        if (!a) return;
+        const cardEl = document.querySelector(`#card-${id} .timer-display`);
+        const timerTxt = cardEl ? cardEl.textContent : '00:00';
+        const tEl = document.getElementById('mw-t-' + id);
+        if (tEl) {
+          tEl.textContent = timerTxt;
+          const baseElapsed = cardEl ? (Number(cardEl.dataset.elapsed) || 0) : (Number(a.elapsedMs) || 0);
+          const syncAt = cardEl ? (Number(cardEl.dataset.sync) || ahora) : ahora;
+          const diff = Math.max(0, baseElapsed + (ahora - syncAt));
+          tEl.style.color = diff > metaMs ? '#f87171' : '#4ade80';
+        }
+      });
     }
 
-    function pararDesdeMiniWidget() {
-      if (!miniWidgetId) return;
-      const a = activosList.find(x => x.idRegistro === miniWidgetId);
-      if (!a) { cerrarMiniWidget(); return; }
-      finalizarDescargaApp(a.idRegistro, a.patente);
-      cerrarMiniWidget();
+    function pararDesdeMiniWidget(idRegistro) {
+      const targetId = idRegistro || miniWidgetIds[0];
+      if (!targetId) return;
+      const a = activosList.find(x => x.idRegistro === targetId);
+      if (a) finalizarDescargaApp(a.idRegistro, a.patente);
+      quitarDeMiniWidget(targetId);
     }
 
     async function activarPiPWidget() {
-      const a = activosList.find(x => x.idRegistro === miniWidgetId);
+      const firstId = miniWidgetIds[0];
+      const a = activosList.find(x => x.idRegistro === firstId);
       if (!a) return;
-      if ('documentPictureInPicture' in window) {
-        try {
-          if (pipWindowRef && !pipWindowRef.closed) pipWindowRef.close();
-          const pipWin = await window.documentPictureInPicture.requestWindow({ width: 270, height: 150 });
-          pipWindowRef = pipWin;
-          pipWin.document.body.style.cssText = 'margin:0; padding:12px; font-family:sans-serif; background:#0f172a; color:#fff; display:flex; flex-direction:column; justify-content:space-between; height:100vh; box-sizing:border-box;';
-          pipWin.document.body.innerHTML = `
-            <div>
-              <div style="font-size:16px; font-weight:800;">🚛 ${a.patente}</div>
-              <div style="font-size:11px; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.eett || ''}</div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <span id="pip-timer" style="font-size:26px; font-weight:800; color:#4ade80;">00:00</span>
-              <button id="pip-stop" style="background:#dc2626; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:800; font-size:13px; cursor:pointer;">⏹ PARAR</button>
-            </div>`;
-          pipWin.document.getElementById('pip-stop').onclick = () => {
-            pararDesdeMiniWidget();
-            try { pipWin.close(); } catch (e) {}
-          };
-          return;
-        } catch (e) {}
-      }
       try {
         let canvas = document.getElementById('pip-canvas-helper');
         let video = document.getElementById('pip-video-helper');
         if (!canvas) {
           canvas = document.createElement('canvas');
           canvas.id = 'pip-canvas-helper';
-          canvas.width = 320; canvas.height = 140;
+          canvas.width = 320; canvas.height = 160;
           canvas.style.display = 'none';
           document.body.appendChild(canvas);
         }
@@ -1277,61 +1282,29 @@
         }
         const ctx = canvas.getContext('2d');
         const dibujar = () => {
-          const act = activosList.find(x => x.idRegistro === miniWidgetId);
-          const tEl = document.getElementById('mw-timer');
-          const txt = tEl ? tEl.textContent : '00:00';
           ctx.fillStyle = '#0f172a';
-          ctx.fillRect(0, 0, 320, 140);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 24px sans-serif';
-          ctx.fillText(act ? ('🚛 ' + act.patente) : 'Finalizado', 16, 40);
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = '14px sans-serif';
-          ctx.fillText(act ? String(act.eett || '').slice(0, 32) : '', 16, 66);
-          ctx.fillStyle = '#4ade80';
-          ctx.font = 'bold 42px monospace';
-          ctx.fillText(txt, 16, 118);
+          ctx.fillRect(0, 0, 320, 160);
+          let y = 34;
+          miniWidgetIds.slice(0, 3).forEach(id => {
+            const act = activosList.find(x => x.idRegistro === id);
+            const tEl = document.getElementById('mw-t-' + id);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText(act ? ('🚛 ' + act.patente) : '', 14, y);
+            ctx.fillStyle = '#4ade80';
+            ctx.font = 'bold 24px monospace';
+            ctx.fillText(tEl ? tEl.textContent : '00:00', 210, y);
+            y += 46;
+          });
         };
         dibujar();
         if (pipCanvasInterval) clearInterval(pipCanvasInterval);
         pipCanvasInterval = setInterval(dibujar, 1000);
-        const stream = canvas.captureStream(2);
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            const actx = new AudioCtx();
-            const osc = actx.createOscillator();
-            const gain = actx.createGain();
-            gain.gain.value = 0.0001;
-            const dest = actx.createMediaStreamDestination();
-            osc.connect(gain);
-            gain.connect(dest);
-            osc.start();
-            dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-          }
-        } catch (e) {}
-        video.srcObject = stream;
+        video.srcObject = canvas.captureStream(2);
         await video.play();
-        if ('mediaSession' in navigator) {
-          try {
-            navigator.mediaSession.metadata = new MediaMetadata({
-              title: '🚛 ' + a.patente,
-              artist: a.eett || 'En medición',
-              album: 'PN8000'
-            });
-            navigator.mediaSession.playbackState = 'playing';
-            navigator.mediaSession.setActionHandler('pause', () => {
-              if (miniWidgetId) pararDesdeMiniWidget();
-            });
-            navigator.mediaSession.setActionHandler('stop', () => {
-              if (miniWidgetId) pararDesdeMiniWidget();
-            });
-          } catch (e) {}
-        }
         await video.requestPictureInPicture();
-        toast('📺 Ventana flotante activa: toca el widget y presiona ⏸ para detener.');
       } catch (err) {
-        toast('Tu navegador no permite PiP externo; usa el mini widget dentro de la app o Pantalla Dividida de la tablet.');
+        toast('Usa la app instalada CCU-Tiempos.apk para widget flotante con botón PARAR.');
       }
     }
 
