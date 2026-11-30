@@ -29,24 +29,35 @@ class FloatingTimerService : Service() {
         private const val CHANNEL_ID = "ccu_floating_timer"
     }
 
+    data class TimerItem(
+        val idRegistro: String,
+        val patente: String,
+        val eett: String,
+        val startEpochMs: Long,
+        val metaMin: Int,
+        var txtTimer: TextView? = null
+    )
+
     private lateinit var windowManager: WindowManager
     private var rootView: LinearLayout? = null
-    private lateinit var txtPatente: TextView
-    private lateinit var txtEett: TextView
-    private lateinit var txtTimer: TextView
-
-    private var idRegistro: String = ""
-    private var startEpochMs: Long = 0L
-    private var metaMin: Int = 45
+    private lateinit var txtHeader: TextView
+    private lateinit var rowsContainer: LinearLayout
+    private val items = LinkedHashMap<String, TimerItem>()
+    private var collapsed = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
-            val diff = (System.currentTimeMillis() - startEpochMs).coerceAtLeast(0L)
-            val mins = (diff / 60000L).toInt()
-            val secs = ((diff % 60000L) / 1000L).toInt()
-            txtTimer.text = String.format("%02d:%02d", mins, secs)
-            txtTimer.setTextColor(if (diff > metaMin * 60000L) Color.parseColor("#f87171") else Color.parseColor("#4ade80"))
+            val now = System.currentTimeMillis()
+            items.values.forEach { item ->
+                val diff = (now - item.startEpochMs).coerceAtLeast(0L)
+                val mins = (diff / 60000L).toInt()
+                val secs = ((diff % 60000L) / 1000L).toInt()
+                item.txtTimer?.apply {
+                    text = String.format("%02d:%02d", mins, secs)
+                    setTextColor(if (diff > item.metaMin * 60000L) Color.parseColor("#f87171") else Color.parseColor("#4ade80"))
+                }
+            }
             handler.postDelayed(this, 1000L)
         }
     }
@@ -60,14 +71,18 @@ class FloatingTimerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        idRegistro = intent?.getStringExtra("idRegistro") ?: ""
-        val patente = intent?.getStringExtra("patente") ?: "CAMIÓN"
-        val eett = intent?.getStringExtra("eett") ?: ""
-        startEpochMs = intent?.getLongExtra("startEpochMs", System.currentTimeMillis()) ?: System.currentTimeMillis()
-        metaMin = intent?.getIntExtra("metaMin", 45) ?: 45
+        val idRegistro = intent?.getStringExtra("idRegistro") ?: return START_NOT_STICKY
+        val patente = intent.getStringExtra("patente") ?: "CAMIÓN"
+        val eett = intent.getStringExtra("eett") ?: ""
+        val startEpochMs = intent.getLongExtra("startEpochMs", System.currentTimeMillis())
+        val metaMin = intent.getIntExtra("metaMin", 45)
 
-        startForeground(101, buildNotification(patente))
-        showOrUpdateOverlay(patente, eett)
+        items[idRegistro] = TimerItem(idRegistro, patente, eett, startEpochMs, metaMin)
+        collapsed = false
+
+        startForeground(101, buildNotification())
+        ensureOverlay()
+        rebuildRows()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
         return START_NOT_STICKY
@@ -76,12 +91,12 @@ class FloatingTimerService : Service() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(CHANNEL_ID, "Temporizador Flotante", NotificationManager.IMPORTANCE_LOW)
-            val nm = getSystemService(NotificationManager::class.java)
+            val nm = getSystemService(NotificationManager.class)
             nm.createNotificationChannel(ch)
         }
     }
 
-    private fun buildNotification(patente: String): Notification {
+    private fun buildNotification(): Notification {
         val openIntent = Intent(this, MainActivity::class.java)
         val pi = PendingIntent.getActivity(this, 0, openIntent, PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -91,8 +106,8 @@ class FloatingTimerService : Service() {
             Notification.Builder(this)
         }
         return builder
-            .setContentTitle("CCU Tiempos: $patente")
-            .setContentText("Cronómetro flotante activo")
+            .setContentTitle("CCU Tiempos (${items.size} activo/s)")
+            .setContentText("Widget flotante activo")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(pi)
             .build()
@@ -100,12 +115,8 @@ class FloatingTimerService : Service() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun showOrUpdateOverlay(patente: String, eett: String) {
-        if (rootView != null) {
-            txtPatente.text = "🚛 $patente"
-            txtEett.text = eett
-            return
-        }
+    private fun ensureOverlay() {
+        if (rootView != null) return
 
         val bg = GradientDrawable().apply {
             setColor(Color.parseColor("#0f172a"))
@@ -116,7 +127,7 @@ class FloatingTimerService : Service() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = bg
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
         }
 
         val header = LinearLayout(this).apply {
@@ -124,76 +135,45 @@ class FloatingTimerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        txtPatente = TextView(this).apply {
-            text = "🚛 $patente"
+        txtHeader = TextView(this).apply {
+            text = "📌 Tiempos (0)"
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 13f
             setTypeface(null, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(0, 0, dp(8), 0)
+        }
+
+        val btnToggle = TextView(this).apply {
+            text = "▾"
+            setTextColor(Color.parseColor("#cbd5e1"))
+            textSize = 15f
+            setPadding(dp(6), 0, dp(6), 0)
+            setOnClickListener {
+                collapsed = !collapsed
+                rowsContainer.visibility = if (collapsed) View.GONE else View.VISIBLE
+                text = if (collapsed) "▸" else "▾"
+            }
         }
 
         val btnClose = TextView(this).apply {
             text = "✕"
             setTextColor(Color.parseColor("#94a3b8"))
-            textSize = 16f
-            setPadding(dp(8), 0, dp(2), 0)
+            textSize = 15f
+            setPadding(dp(6), 0, dp(2), 0)
             setOnClickListener { stopSelf() }
         }
 
-        header.addView(txtPatente)
+        header.addView(txtHeader)
+        header.addView(btnToggle)
         header.addView(btnClose)
 
-        txtEett = TextView(this).apply {
-            text = eett
-            setTextColor(Color.parseColor("#cbd5e1"))
-            textSize = 11f
-            maxLines = 1
+        rowsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-
-        val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, 0)
-        }
-
-        txtTimer = TextView(this).apply {
-            text = "00:00"
-            setTextColor(Color.parseColor("#4ade80"))
-            textSize = 22f
-            setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
-            setPadding(0, 0, dp(12), 0)
-        }
-
-        val btnBg = GradientDrawable().apply {
-            setColor(Color.parseColor("#dc2626"))
-            cornerRadius = dp(8).toFloat()
-        }
-
-        val btnStop = Button(this).apply {
-            text = "⏹ PARAR"
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            setTypeface(null, Typeface.BOLD)
-            background = btnBg
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            minHeight = 0
-            minimumHeight = 0
-            setOnClickListener {
-                val stopIntent = Intent(ACTION_STOP_TIMER).apply {
-                    setPackage(packageName)
-                    putExtra("idRegistro", idRegistro)
-                }
-                sendBroadcast(stopIntent)
-                stopSelf()
-            }
-        }
-
-        bottom.addView(txtTimer)
-        bottom.addView(btnStop)
 
         container.addView(header)
-        container.addView(txtEett)
-        container.addView(bottom)
+        container.addView(rowsContainer)
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -210,8 +190,8 @@ class FloatingTimerService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(24)
-            y = dp(120)
+            x = dp(20)
+            y = dp(100)
         }
 
         var initialX = 0
@@ -243,8 +223,98 @@ class FloatingTimerService : Service() {
         windowManager.addView(container, params)
     }
 
+    private fun rebuildRows() {
+        txtHeader.text = "📌 Tiempos (${items.size})"
+        rowsContainer.visibility = if (collapsed) View.GONE else View.VISIBLE
+        rowsContainer.removeAllViews()
+
+        if (items.isEmpty()) {
+            stopSelf()
+            return
+        }
+
+        items.values.forEach { item ->
+            val rowBg = GradientDrawable().apply {
+                setColor(Color.parseColor("#1e293b"))
+                cornerRadius = dp(10).toFloat()
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = rowBg
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                lp.topMargin = dp(6)
+                layoutParams = lp
+            }
+
+            val infoCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, 0, dp(10), 0)
+            }
+            val txtPat = TextView(this).apply {
+                text = "🚛 ${item.patente}"
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+            }
+            val txtTime = TextView(this).apply {
+                text = "00:00"
+                setTextColor(Color.parseColor("#4ade80"))
+                textSize = 18f
+                setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+            }
+            item.txtTimer = txtTime
+            infoCol.addView(txtPat)
+            infoCol.addView(txtTime)
+
+            val btnBg = GradientDrawable().apply {
+                setColor(Color.parseColor("#dc2626"))
+                cornerRadius = dp(7).toFloat()
+            }
+            val btnStop = Button(this).apply {
+                text = "⏹ PARAR"
+                setTextColor(Color.WHITE)
+                textSize = 11f
+                setTypeface(null, Typeface.BOLD)
+                background = btnBg
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                minHeight = 0
+                minimumHeight = 0
+                minWidth = 0
+                minimumWidth = 0
+                setOnClickListener {
+                    val stopIntent = Intent(ACTION_STOP_TIMER).apply {
+                        setPackage(packageName)
+                        putExtra("idRegistro", item.idRegistro)
+                    }
+                    sendBroadcast(stopIntent)
+                    items.remove(item.idRegistro)
+                    rebuildRows()
+                }
+            }
+
+            val btnUnpin = TextView(this).apply {
+                text = "✕"
+                setTextColor(Color.parseColor("#94a3b8"))
+                textSize = 13f
+                setPadding(dp(8), dp(2), dp(2), dp(2))
+                setOnClickListener {
+                    items.remove(item.idRegistro)
+                    rebuildRows()
+                }
+            }
+
+            row.addView(infoCol)
+            row.addView(btnStop)
+            row.addView(btnUnpin)
+            rowsContainer.addView(row)
+        }
+    }
+
     override fun onDestroy() {
         handler.removeCallbacks(ticker)
+        items.clear()
         rootView?.let {
             try { windowManager.removeView(it) } catch (_: Exception) {}
         }
