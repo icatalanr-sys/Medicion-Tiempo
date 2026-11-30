@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pn8000-descarga-v4.15';
+const CACHE_NAME = 'pn8000-descarga-v4.16';
 const ASSETS = ['./', './index.html', './manifest.json?v=4', './icon-192.png?v=3', './icon-512.png?v=3'];
 
 self.addEventListener('install', event => {
