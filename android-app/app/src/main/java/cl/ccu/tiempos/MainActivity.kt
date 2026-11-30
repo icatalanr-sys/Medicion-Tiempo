@@ -56,6 +56,11 @@ class MainActivity : Activity() {
         ws.mediaPlaybackRequiresUserGesture = false
 
         webView.webViewClient = WebViewClient()
+        webView.setDownloadListener { url, _, _, _, _ ->
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (_: Exception) {}
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
                 Toast.makeText(this@MainActivity, message ?: "", Toast.LENGTH_LONG).show()
@@ -117,7 +122,7 @@ class MainActivity : Activity() {
         fun isAvailable(): Boolean = true
 
         @JavascriptInterface
-        fun getAppVersion(): String = "2.0"
+        fun getAppVersion(): String = "2.1"
 
         @JavascriptInterface
         fun openExternalUrl(url: String) {
