@@ -117,6 +117,19 @@ class MainActivity : Activity() {
         fun isAvailable(): Boolean = true
 
         @JavascriptInterface
+        fun getAppVersion(): String = "2.0"
+
+        @JavascriptInterface
+        fun openExternalUrl(url: String) {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    startActivity(intent)
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
         fun startFloating(idRegistro: String, patente: String, eett: String, startEpochMs: Long, metaMin: Int) {
             val args = WidgetArgs(idRegistro, patente, eett, startEpochMs, metaMin)
             runOnUiThread {
