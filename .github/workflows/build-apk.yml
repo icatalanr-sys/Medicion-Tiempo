@@ -33,5 +33,6 @@ jobs:
           git add CCU-Tiempos.apk
           if ! git diff --cached --quiet; then
             git commit -m "Build CCU-Tiempos.apk"
+            git pull --rebase origin main
             git push
           fi
