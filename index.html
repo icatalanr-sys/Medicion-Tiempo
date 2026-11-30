@@ -161,6 +161,7 @@
       </div>
       <div class="user-pill">
         <span id="badge-conn-status" class="pill pill-green" style="font-size:11px;">🟢 En línea</span>
+        <button id="btn-apk-update-pill" class="btn btn-amber btn-sm hidden" onclick="abrirModalNovedades()">⚠️ Actualizar APK</button>
         <button id="btn-update-pill" class="btn btn-amber btn-sm hidden" onclick="window.location.reload()">🔔 Actualizar</button>
         <span id="lbl-user-info"></span>
         <button class="btn-logout" onclick="abrirModalCambiarClave()" title="Cambiar mi contraseña">🔑 Clave</button>
@@ -495,15 +496,16 @@
     <div id="mw-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 
-  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.15 · Novedades</button>
+  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.16 · Novedades</button>
 
   <!-- MODAL NOVEDADES / ACTUALIZACIONES -->
   <div id="modal-novedades" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:320; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalNovedades()">
     <div class="card" style="width:100%; max-width:520px; max-height:85vh; overflow-y:auto; margin:0; border:2px solid var(--primary);">
       <div class="card-title">
-        <span>🚀 Novedades y Actualizaciones (v4.10)</span>
+        <span>🚀 Novedades y Actualizaciones (v4.16)</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalNovedades()">✕</button>
       </div>
+      <div id="apk-status-box" style="margin-bottom:12px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:13px;"></div>
       <div id="novedades-lista" style="display:flex; flex-direction:column; gap:10px;"></div>
     </div>
   </div>
@@ -587,7 +589,9 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwcS_MhVJN53YzKW7vGoLOCHt6WRuGv_zA8hKX3epi6X456P5pP09OrnS8A1-kogkH8nA/exec';
-    const CLIENT_APP_VERSION = '4.15';
+    const CLIENT_APP_VERSION = '4.16';
+    const APK_DOWNLOAD_URL = 'https://icatalanr-sys.github.io/Medicion-Tiempo/CCU-Tiempos.apk';
+    let latestApkVersionServer = '2.0';
     const STORAGE_SESSION_KEY = 'pn8000_pwa_session';
     const STORAGE_OFFLINE_QUEUE_KEY = 'pn8000_pwa_offline_queue';
     const STORAGE_OFFLINE_CACHE_KEY = 'pn8000_pwa_offline_cache';
@@ -811,11 +815,45 @@
       window._activosPollInterval = setInterval(pollActivosRapido, 4000);
     }
 
+    function obtenerEstadoApkLocal() {
+      const enApk = !!(window.AndroidWidget && typeof window.AndroidWidget.startFloating === 'function');
+      if (!enApk) return { enApk: false, localVer: null, desactualizado: false };
+      const localVer = typeof window.AndroidWidget.getAppVersion === 'function'
+        ? String(window.AndroidWidget.getAppVersion())
+        : '1.0';
+      return { enApk: true, localVer: localVer, desactualizado: localVer !== latestApkVersionServer };
+    }
+
+    function descargarActualizarApk() {
+      const url = APK_DOWNLOAD_URL + '?t=' + Date.now();
+      if (window.AndroidWidget && typeof window.AndroidWidget.openExternalUrl === 'function') {
+        window.AndroidWidget.openExternalUrl(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+
+    function actualizarEstadoApkUI() {
+      const st = obtenerEstadoApkLocal();
+      const pill = document.getElementById('btn-apk-update-pill');
+      if (pill) pill.classList.toggle('hidden', !st.desactualizado);
+      const badge = document.getElementById('badge-app-version');
+      if (badge) {
+        badge.textContent = st.desactualizado
+          ? `⚠️ v${CLIENT_APP_VERSION} · Actualizar APK`
+          : `🆕 v${CLIENT_APP_VERSION} · Novedades`;
+      }
+    }
+
     async function checkPwaVersion() {
       try {
         const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
+        if (data && data.apkVersion) {
+          latestApkVersionServer = String(data.apkVersion);
+          actualizarEstadoApkUI();
+        }
         if (data && data.version && data.version !== CLIENT_APP_VERSION) {
           mostrarModalActualizacionPWA(data.version);
         }
@@ -844,6 +882,17 @@
     }
 
     function abrirModalNovedades() {
+      const st = obtenerEstadoApkLocal();
+      const apkBox = document.getElementById('apk-status-box');
+      if (apkBox) {
+        if (!st.enApk) {
+          apkBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><span>📱 <strong>App Web / PWA v${CLIENT_APP_VERSION}</strong> (al día)</span><button type="button" class="btn btn-outline btn-sm" onclick="descargarActualizarApk()">⬇️ Descargar APK Android (v${latestApkVersionServer})</button></div>`;
+        } else if (st.desactualizado) {
+          apkBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; color:#92400e;"><span>⚠️ <strong>APK desactualizado</strong> (instalado: v${st.localVer} · disponible: v${latestApkVersionServer})</span><button type="button" class="btn btn-amber btn-sm" onclick="descargarActualizarApk()">⬇️ Actualizar APK ahora</button></div>`;
+        } else {
+          apkBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; color:#166534;"><span>✅ <strong>APK al día</strong> (v${st.localVer} · Web v${CLIENT_APP_VERSION})</span></div>`;
+        }
+      }
       const notas = [
         { ver: 'v4.10', titulo: '🆕 Pestaña de Novedades y Registro Manual Multi-Camión', items: [
           'Toca la etiqueta inferior derecha para ver el historial de cambios recientes.',
