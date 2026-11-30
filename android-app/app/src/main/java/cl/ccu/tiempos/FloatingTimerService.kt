@@ -91,7 +91,7 @@ class FloatingTimerService : Service() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(CHANNEL_ID, "Temporizador Flotante", NotificationManager.IMPORTANCE_LOW)
-            val nm = getSystemService(NotificationManager.class)
+            val nm = getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(ch)
         }
     }
