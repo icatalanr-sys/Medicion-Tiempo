@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         fun isAvailable(): Boolean = true
 
         @JavascriptInterface
-        fun getAppVersion(): String = "2.3"
+        fun getAppVersion(): String = "2.4"
 
         @JavascriptInterface
         fun openExternalUrl(url: String) {
