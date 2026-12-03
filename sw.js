@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pn8000-descarga-v4.19';
-const ASSETS = ['./', './index.html', './manifest.json?v=4', './icon-192.png?v=3', './icon-512.png?v=3'];
+const CACHE_NAME = 'pn8000-descarga-v4.20';
+const ASSETS = ['./', './index.html', './manifest.json?v=4', './icon-192.png?v=4', './icon-512.png?v=4'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
