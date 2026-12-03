@@ -171,8 +171,8 @@
 
     <nav class="nav-tabs" id="nav-tabs">
       <button class="nav-tab active" data-tab="tiempos" onclick="switchTab('tiempos')">⏱️ Toma de Tiempos</button>
+      <button class="nav-tab" data-tab="cierre" id="tab-btn-cierre" onclick="switchTab('cierre')">🔒 Cierre Camión</button>
       <button class="nav-tab" data-tab="manual" id="tab-btn-manual" onclick="switchTab('manual')">📝 Registro Manual</button>
-      <button class="nav-tab" data-tab="offline" id="tab-btn-offline" onclick="switchTab('offline')">📡 Offline (<span id="badge-offline-count">0</span>)</button>
       <button class="nav-tab hidden" data-tab="moderador" id="tab-btn-moderador" onclick="switchTab('moderador')">🛡️ Moderador</button>
     </nav>
 
@@ -195,10 +195,9 @@
             <span style="font-size:12px; color:var(--muted);" id="lbl-maestra-info"></span>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
             <button type="button" class="btn btn-primary" id="btn-modo-carga" onclick="cambiarModoOperacion('CARGA')">📦 CARGA (Hoy)</button>
             <button type="button" class="btn btn-outline" id="btn-modo-descarga" onclick="cambiarModoOperacion('DESCARGA')">📥 DESCARGA (ID Viaje)</button>
-            <button type="button" class="btn btn-outline" id="btn-modo-dc" onclick="cambiarModoOperacion('D+C')">🔄 D+C (Unión)</button>
           </div>
 
           <div class="grid-2" style="align-items:end; margin-bottom:12px;">
@@ -219,7 +218,6 @@
           </div>
 
           <div id="box-resultados-viajes" class="hidden" style="margin-bottom:14px;">
-            <div id="banner-auto-dc" class="hidden" style="margin-bottom:10px; padding:10px 12px; border-radius:10px; background:#eff6ff; border:1.5px solid #3b82f6; color:#1e40af; font-size:13px;"></div>
             <label id="lbl-resultados-titulo">Selecciona el viaje correspondiente:</label>
             <div id="lista-viajes-encontrados"></div>
           </div>
@@ -252,7 +250,6 @@
                 <select id="sel-operacion">
                   <option value="CARGA">📦 CARGA</option>
                   <option value="DESCARGA">📥 DESCARGA</option>
-                  <option value="D+C">🔄 D+C (Descarga + Carga)</option>
                 </select>
               </div>
               <div>
@@ -284,10 +281,9 @@
             <span>➕ Añadir Camión al Monitoreo Manual</span>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
             <button type="button" class="btn btn-primary" id="man-btn-modo-carga" onclick="cambiarModoManual('CARGA')">📦 CARGA (Hoy)</button>
             <button type="button" class="btn btn-outline" id="man-btn-modo-descarga" onclick="cambiarModoManual('DESCARGA')">📥 DESCARGA (ID Viaje)</button>
-            <button type="button" class="btn btn-outline" id="man-btn-modo-dc" onclick="cambiarModoManual('D+C')">🔄 D+C (Unión)</button>
           </div>
 
           <div class="grid-2" style="align-items:end; margin-bottom:12px;">
@@ -308,7 +304,6 @@
           </div>
 
           <div id="man-box-resultados-viajes" class="hidden" style="margin-bottom:14px;">
-            <div id="man-banner-auto-dc" class="hidden" style="margin-bottom:10px; padding:10px 12px; border-radius:10px; background:#eff6ff; border:1.5px solid #3b82f6; color:#1e40af; font-size:13px;"></div>
             <label id="man-lbl-resultados-titulo">Selecciona el viaje correspondiente:</label>
             <div id="man-lista-viajes-encontrados"></div>
           </div>
@@ -333,7 +328,7 @@
               <select id="man-operacion">
                 <option value="CARGA">📦 CARGA</option>
                 <option value="DESCARGA">📥 DESCARGA</option>
-                <option value="D+C">🔄 D+C (Descarga + Carga)</option>
+                <option value="CIERRE">🔒 CIERRE CAMIÓN</option>
               </select>
             </div>
             <div>
@@ -363,42 +358,71 @@
         </div>
       </section>
 
-      <!-- MODO SIN INTERNET / COLA OFFLINE -->
-      <section id="tab-offline" class="hidden">
+      <!-- CIERRE DE CAMIÓN -->
+      <section id="tab-cierre" class="hidden">
         <div class="card">
           <div class="card-title">
-            <span>📡 Modo Sin Internet (Almacenamiento Local)</span>
-            <span id="off-status-pill" class="pill pill-green">🟢 Con Internet</span>
+            <span>🔒 Camiones en Cierre / Sellado (<span id="cierre-count-activos">0</span>)</span>
+            <button class="btn btn-outline btn-sm" onclick="refrescarEstado()">🔄 Actualizar</button>
+          </div>
+          <div id="lista-activos-cierre" class="active-grid">
+            <div style="color:var(--muted); font-size:14px;">No hay camiones en proceso de cierre en este momento.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>➕ Iniciar Medición de Cierre de Camión</span>
           </div>
           <p style="font-size:13px; color:var(--muted); margin-top:0;">
-            Cuando trabajes sin internet, los viajes descargados del Excel quedan guardados en la tablet y tus tiempos se almacenan localmente hasta que vuelvas a tener conexión para subirlos.
+            Mide cuánto demora el cierre y sellado del camión antes de salir de planta.
           </p>
-          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
-            <div style="font-size:13px;">
-              <div><strong>Viajes en caché offline:</strong> <span id="off-cache-count">0</span></div>
-              <div style="color:var(--muted); font-size:12px;">Última sincronización: <span id="off-cache-time">Sin caché</span></div>
+
+          <div class="grid-2" style="align-items:end; margin-bottom:12px;">
+            <div>
+              <label>1. Patente del Tracto (o ID de Viaje)</label>
+              <input type="text" id="cie-patente" class="input-patente" placeholder="EJ: TVHZ13" onkeydown="if(event.key==='Enter') buscarCierreEnExcel()" />
             </div>
-            <label style="display:flex; align-items:center; gap:8px; margin:0; text-transform:none; font-weight:700; cursor:pointer; font-size:13px;">
-              <input type="checkbox" id="chk-forzar-offline" style="width:auto; min-height:auto;" onchange="onToggleForzarOffline()" />
-              Forzar modo Sin Internet
-            </label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="cie-btn-buscar" style="flex:1;" onclick="buscarCierreEnExcel()">🔍 Buscar en Excel</button>
+              <button type="button" class="btn btn-outline" onclick="activarManualCierre()">✍️ Manual</button>
+              <button type="button" class="btn btn-outline" onclick="limpiarFormCierre()">🧹 Limpiar</button>
+            </div>
           </div>
-          <button class="btn btn-primary" id="btn-sync-offline" onclick="sincronizarColaOffline()" style="width:100%;">
-            ☁️ Subir Registros Pendientes (<span id="off-btn-count">0</span>)
-          </button>
-        </div>
 
-        <div class="card">
-          <div class="card-title">⏱️ En Curso Offline (<span id="off-activos-count">0</span>)</div>
-          <div id="lista-offline-activos" class="active-grid">
-            <div style="color:var(--muted); font-size:14px;">No hay operaciones en curso guardadas sin internet.</div>
+          <div id="cie-box-resultados" class="hidden" style="margin-bottom:14px;">
+            <label id="cie-lbl-resultados">Selecciona el viaje:</label>
+            <div id="cie-lista-viajes"></div>
           </div>
-        </div>
 
-        <div class="card">
-          <div class="card-title">✅ Finalizados Pendientes por Subir (<span id="off-fin-count">0</span>)</div>
-          <div id="lista-offline-finalizados" class="active-grid">
-            <div style="color:var(--muted); font-size:14px;">No hay registros finalizados pendientes de subir.</div>
+          <div id="cie-box-alerta-manual" class="alert-box alert-danger hidden">
+            <strong>⚠️ Patente no encontrada en el Excel:</strong> Estás en modo <strong>Digitación Manual</strong> para Cierre de Camión.
+          </div>
+
+          <div id="cie-box-form" class="hidden">
+            <div class="grid-3" style="margin-bottom:14px;">
+              <div>
+                <label>2. Empresa de Transporte (EETT) *</label>
+                <select id="cie-eett" onchange="onChangeCierreEett()">
+                  <option value="">-- Seleccionar EETT --</option>
+                </select>
+              </div>
+              <div id="cie-wrap-eett-manual" class="hidden">
+                <label>Digitar Nueva EETT *</label>
+                <input type="text" id="cie-eett-manual" placeholder="Nombre empresa de transporte" />
+              </div>
+              <div>
+                <label>3. Pallets (Opcional)</label>
+                <input type="number" id="cie-pallets" min="0" value="0" />
+              </div>
+              <div>
+                <label>4. Observación / Sello (Opcional)</label>
+                <input type="text" id="cie-obs" placeholder="N° sello o comentarios..." />
+              </div>
+            </div>
+            <button type="button" class="btn btn-start" id="cie-btn-iniciar" onclick="iniciarCierreApp()">
+              ▶ INICIAR CIERRE DE CAMIÓN
+            </button>
           </div>
         </div>
       </section>
@@ -496,13 +520,13 @@
     <div id="mw-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 
-  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.18 · Novedades</button>
+  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.19 · Novedades</button>
 
   <!-- MODAL NOVEDADES / ACTUALIZACIONES -->
   <div id="modal-novedades" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:320; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalNovedades()">
     <div class="card" style="width:100%; max-width:520px; max-height:85vh; overflow-y:auto; margin:0; border:2px solid var(--primary);">
       <div class="card-title">
-        <span>🚀 Novedades y Actualizaciones (v4.18)</span>
+        <span>🚀 Novedades y Actualizaciones (v4.19)</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalNovedades()">✕</button>
       </div>
       <div id="apk-status-box" style="margin-bottom:12px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:13px;"></div>
@@ -589,9 +613,9 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwcS_MhVJN53YzKW7vGoLOCHt6WRuGv_zA8hKX3epi6X456P5pP09OrnS8A1-kogkH8nA/exec';
-    const CLIENT_APP_VERSION = '4.18';
+    const CLIENT_APP_VERSION = '4.19';
     const APK_DOWNLOAD_URL = 'https://icatalanr-sys.github.io/Medicion-Tiempo/CCU-Tiempos.apk';
-    let latestApkVersionServer = '2.2';
+    let latestApkVersionServer = '2.3';
     const STORAGE_SESSION_KEY = 'pn8000_pwa_session';
     const STORAGE_OFFLINE_QUEUE_KEY = 'pn8000_pwa_offline_queue';
     const STORAGE_OFFLINE_CACHE_KEY = 'pn8000_pwa_offline_cache';
@@ -946,14 +970,14 @@
     }
 
     function switchTab(tab) {
-      ['tiempos', 'manual', 'offline', 'moderador'].forEach(t => {
+      ['tiempos', 'cierre', 'manual', 'moderador'].forEach(t => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.classList.toggle('hidden', t !== tab);
         const btn = document.querySelector(`[data-tab="${t}"]`);
         if (btn) btn.classList.toggle('active', t === tab);
       });
+      if (tab === 'cierre') poblarSelectCierreEett();
       if (tab === 'manual') inicializarFormManual();
-      if (tab === 'offline') renderOfflineTab();
       if (tab === 'moderador') cargarModerador();
     }
 
@@ -1056,7 +1080,10 @@
     async function pollActivosRapido() {
       if (!currentUser || document.hidden || estaModoOffline()) return;
       const tabTiempos = document.getElementById('tab-tiempos');
-      if (!tabTiempos || tabTiempos.classList.contains('hidden')) return;
+      const tabCierre = document.getElementById('tab-cierre');
+      const enTiempos = tabTiempos && !tabTiempos.classList.contains('hidden');
+      const enCierre = tabCierre && !tabCierre.classList.contains('hidden');
+      if (!enTiempos && !enCierre) return;
       if (activosList.some(a => String(a.idRegistro).startsWith('TEMP-'))) return;
       if (window._pollEnCurso) return;
       window._pollEnCurso = true;
@@ -1160,16 +1187,16 @@
 
     function renderActivos() {
       const wrap = document.getElementById('lista-activos');
-      document.getElementById('count-activos').textContent = activosList.length;
+      const wrapCierre = document.getElementById('lista-activos-cierre');
+      const normales = activosList.filter(a => a.tipoOperacion !== 'CIERRE');
+      const cierres = activosList.filter(a => a.tipoOperacion === 'CIERRE');
+      document.getElementById('count-activos').textContent = normales.length;
+      const cntCierre = document.getElementById('cierre-count-activos');
+      if (cntCierre) cntCierre.textContent = cierres.length;
       if (timerInterval) clearInterval(timerInterval);
 
-      if (activosList.length === 0) {
-        wrap.innerHTML = '<div style="color:var(--muted); font-size:14px;">No hay camiones descargando en este momento.</div>';
-        return;
-      }
-
       const syncNow = Date.now();
-      wrap.innerHTML = activosList.map(a => `
+      const renderCard = a => `
         <div class="truck-card" id="card-${a.idRegistro}">
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1178,9 +1205,8 @@
             </div>
             <div style="font-size:13px; font-weight:600; color:var(--primary); margin-top:2px;">${a.eett}</div>
             <div class="trip-meta">
-              <span class="pill ${a.tipoOperacion === 'CARGA' ? 'pill-amber' : (a.tipoOperacion === 'D+C' ? 'pill-blue' : 'pill-green')}">${a.tipoOperacion === 'CARGA' ? '📦 CARGA' : (a.tipoOperacion === 'D+C' ? '🔄 D+C' : '📥 DESCARGA')}</span>
+              <span class="pill ${a.tipoOperacion === 'CARGA' ? 'pill-amber' : (a.tipoOperacion === 'CIERRE' ? 'pill-blue' : 'pill-green')}">${a.tipoOperacion === 'CARGA' ? '📦 CARGA' : (a.tipoOperacion === 'CIERRE' ? '🔒 CIERRE' : '📥 DESCARGA')}</span>
               <span class="pill pill-blue">👤 ${a.operador || 'Gestor'}</span>
-              ${(a.esOffline || String(a.idRegistro).startsWith('OFF-')) ? '<span class="pill pill-amber">📡 OFFLINE</span>' : ''}
               <span class="pill">🕒 Llegada: ${a.horaInicioTexto}</span>
               ${a.idViaje ? `<span class="pill pill-blue">Viaje ${a.idViaje}</span>` : `<span class="pill pill-red">MANUAL</span>`}
               <span class="pill">${a.pallets} pallets</span>
@@ -1194,14 +1220,26 @@
             <button class="btn btn-outline btn-sm" id="btn-obs-${a.idRegistro}" onclick="agregarComentarioApp('${a.idRegistro}')" title="Agregar comentario">💬</button>
           </div>
           <div style="display:flex; gap:8px;">
-            <button class="btn btn-stop" style="flex:1;" onclick="finalizarDescargaApp('${a.idRegistro}', '${a.patente}')">⏹ FINALIZAR DESCARGA</button>
+            <button class="btn btn-stop" style="flex:1;" onclick="finalizarDescargaApp('${a.idRegistro}', '${a.patente}')">${a.tipoOperacion === 'CIERRE' ? '⏹ FINALIZAR CIERRE' : '⏹ FINALIZAR DESCARGA'}</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="abrirMiniWidget('${a.idRegistro}')" title="Fijar como mini widget flotante">📌 Widget</button>
           </div>
         </div>
-      `).join('');
+      `;
 
-      actualizarCronometros();
-      timerInterval = setInterval(actualizarCronometros, 1000);
+      wrap.innerHTML = normales.length > 0
+        ? normales.map(renderCard).join('')
+        : '<div style="color:var(--muted); font-size:14px;">No hay camiones descargando en este momento.</div>';
+
+      if (wrapCierre) {
+        wrapCierre.innerHTML = cierres.length > 0
+          ? cierres.map(renderCard).join('')
+          : '<div style="color:var(--muted); font-size:14px;">No hay camiones en proceso de cierre en este momento.</div>';
+      }
+
+      if (activosList.length > 0) {
+        actualizarCronometros();
+        timerInterval = setInterval(actualizarCronometros, 1000);
+      }
     }
 
     function actualizarCronometros() {
@@ -1368,74 +1406,19 @@
     let modoOperacionActual = 'CARGA';
 
     function cambiarModoOperacion(modo) {
-      modoOperacionActual = (modo === 'DESCARGA' || modo === 'D+C') ? modo : 'CARGA';
+      modoOperacionActual = modo === 'DESCARGA' ? 'DESCARGA' : 'CARGA';
       const bCarga = document.getElementById('btn-modo-carga');
       const bDesc = document.getElementById('btn-modo-descarga');
-      const bDc = document.getElementById('btn-modo-dc');
       bCarga.className = modoOperacionActual === 'CARGA' ? 'btn btn-primary' : 'btn btn-outline';
       bDesc.className = modoOperacionActual === 'DESCARGA' ? 'btn btn-primary' : 'btn btn-outline';
-      if (bDc) bDc.className = modoOperacionActual === 'D+C' ? 'btn btn-primary' : 'btn btn-outline';
       if (modoOperacionActual === 'CARGA') {
         document.getElementById('lbl-busqueda-input').textContent = '1. Patente del Tracto (o ID de Viaje) — Jornada Hoy';
         document.getElementById('inp-patente').placeholder = 'EJ: TVHZ13';
-      } else if (modoOperacionActual === 'DESCARGA') {
+      } else {
         document.getElementById('lbl-busqueda-input').textContent = '1. ID de Viaje (o Patente) — Todas las jornadas';
         document.getElementById('inp-patente').placeholder = 'EJ: 743416';
-      } else {
-        document.getElementById('lbl-busqueda-input').textContent = '1. Patente o ID de Viaje — Unión Descarga + Carga (PN8000)';
-        document.getElementById('inp-patente').placeholder = 'EJ: TVHZ13 o 743416';
       }
       limpiarFormularioToma();
-    }
-
-    function emparejarViajesDC(viajes, pNorm) {
-      const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const descargas = (viajes || []).filter(v => v.tipoOperacion === 'DESCARGA');
-      const cargas = (viajes || []).filter(v => v.tipoOperacion === 'CARGA');
-      const pairs = [];
-      descargas.forEach(d => {
-        const keyD = norm(d.vehiculoSecundario || d.vehiculo);
-        if (!keyD) return;
-        cargas.forEach(c => {
-          const keyC = norm(c.vehiculoSecundario || c.vehiculo);
-          if (!keyC || keyD !== keyC) return;
-          const idD = norm(d.idViaje);
-          const idC = norm(c.idViaje);
-          const v1N = norm(c.vehiculo || d.vehiculo);
-          const v2N = norm(c.vehiculoSecundario || d.vehiculoSecundario);
-          const matchExact = !pNorm || keyD === pNorm || v2N === pNorm || idD === pNorm || idC === pNorm;
-          const matchPartial = !pNorm || (pNorm.length >= 4 && (keyD.includes(pNorm) || v2N.includes(pNorm) || v1N.includes(pNorm) || idD.includes(pNorm) || idC.includes(pNorm)));
-          if (!matchExact && !matchPartial) return;
-          const palD = Number(d.palletsDespachados || d.palletsPlanificados) || 0;
-          const palC = Number(c.palletsDespachados || c.palletsPlanificados) || 0;
-          pairs.push({
-            idViaje: d.idViaje + ' + ' + c.idViaje,
-            estado: c.estado || d.estado,
-            palletsPlanificados: (Number(d.palletsPlanificados) || 0) + (Number(c.palletsPlanificados) || 0),
-            palletsDespachados: palD + palC,
-            categoria: c.categoria || d.categoria,
-            jornada: 'D:' + d.jornada + ' / C:' + c.jornada,
-            tipoVehiculo: c.tipoVehiculo || d.tipoVehiculo,
-            vehiculo: c.vehiculo || d.vehiculo,
-            vehiculoSecundario: c.vehiculoSecundario || d.vehiculoSecundario,
-            depositoOrigen: d.depositoOrigen,
-            depositoDestino: c.depositoDestino,
-            eett: c.eett || d.eett,
-            codigoEETT: c.codigoEETT || d.codigoEETT,
-            comentario: [d.comentario, c.comentario].filter(Boolean).join(' | '),
-            tipoOperacion: 'D+C',
-            detalleDC: `Descarga (${d.idViaje}: ${d.depositoOrigen} → ${d.depositoDestino}, ${palD} pal) + Carga (${c.idViaje}: ${c.depositoOrigen} → ${c.depositoDestino}, ${palC} pal)`,
-            prio: matchExact ? 0 : 2
-          });
-        });
-      });
-      return pairs.sort((a, b) => a.prio - b.prio);
-    }
-
-    function cambiarADCyBuscar(pat) {
-      cambiarModoOperacion('D+C');
-      document.getElementById('inp-patente').value = pat;
-      buscarPorPatente();
     }
 
     function actualizarYLimpiarBusqueda() {
@@ -1453,19 +1436,6 @@
       document.getElementById('box-alerta-manual').classList.add('hidden');
       document.getElementById('box-resultados-viajes').classList.remove('hidden');
 
-      const bannerDc = document.getElementById('banner-auto-dc');
-      if (bannerDc) {
-        const patKey = String(viajes[0].vehiculoSecundario || viajes[0].vehiculo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const dcPairs = (modoOperacionActual !== 'D+C' && patKey && viajesLocales.length > 0) ? emparejarViajesDC(viajesLocales, patKey) : [];
-        if (dcPairs.length > 0) {
-          bannerDc.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><span>🔄 <strong>Unión de Flujo detectada (D+C):</strong> La patente <strong>${patKey}</strong> tiene viaje de DESCARGA + CARGA en PN8000.</span><button type="button" class="btn btn-primary btn-sm" onclick="cambiarADCyBuscar('${String(pat || '').replace(/'/g, "\\'")}')">Cambiar a 🔄 D+C</button></div>`;
-          bannerDc.classList.remove('hidden');
-        } else {
-          bannerDc.classList.add('hidden');
-          bannerDc.innerHTML = '';
-        }
-      }
-
       document.getElementById('lbl-resultados-titulo').textContent =
         viajes.length > 1
           ? `Se encontraron ${viajes.length} viajes para ${pat}. Elige cuál estás operando:`
@@ -1475,9 +1445,8 @@
         <div class="trip-option ${idx === 0 ? 'selected' : ''}" onclick="seleccionarViaje(${idx})" id="trip-opt-${idx}">
           <div style="display:flex; justify-content:space-between; font-weight:700; flex-wrap:wrap; gap:6px;">
             <span>Tracto: ${v.vehiculoSecundario || v.vehiculo} — ${v.eett}</span>
-            <span class="pill ${v.tipoOperacion === 'CARGA' ? 'pill-amber' : (v.tipoOperacion === 'D+C' ? 'pill-blue' : 'pill-green')}">${v.tipoOperacion === 'CARGA' ? '📦 CARGA' : (v.tipoOperacion === 'D+C' ? '🔄 D+C' : '📥 DESCARGA')}</span>
+            <span class="pill ${v.tipoOperacion === 'CARGA' ? 'pill-amber' : 'pill-green'}">${v.tipoOperacion === 'CARGA' ? '📦 CARGA' : '📥 DESCARGA'}</span>
           </div>
-          ${v.detalleDC ? `<div style="font-size:12px; color:#1e40af; margin-top:6px; font-weight:600;">🔄 ${v.detalleDC}</div>` : ''}
           <div class="trip-meta">
             <span class="pill pill-blue">Viaje ${v.idViaje}</span>
             <span class="pill">${v.depositoOrigen} → ${v.depositoDestino}</span>
@@ -1510,10 +1479,6 @@
       document.getElementById('box-form-descarga').classList.add('hidden');
 
       if (!incluirOtros && viajesLocales.length > 0) {
-        if (modoOperacionActual === 'D+C') {
-          mostrarResultadosBusqueda(emparejarViajesDC(viajesLocales, pNorm), pat);
-          return;
-        }
         const localMatches = viajesLocales
           .filter(v => v.tipoOperacion === modoOperacionActual)
           .map(v => {
@@ -1772,7 +1737,9 @@
       }
     }
 
-    function renderOfflineTab() {
+    function renderOfflineTab() { return; }
+
+    function renderOfflineTabUnused_() {
       actualizarEstadoConexionUI();
       actualizarBadgeOffline();
       try {
@@ -1916,20 +1883,192 @@
       renderManualMonitorList();
     }
 
+    // ==================== CIERRE DE CAMIÓN ====================
+    let cierreSelectedTrip = null;
+    let cierreManualActivo = false;
+
+    function poblarSelectCierreEett(valorSeleccionado) {
+      const sel = document.getElementById('cie-eett');
+      if (!sel) return;
+      const prev = valorSeleccionado !== undefined ? valorSeleccionado : sel.value;
+      sel.innerHTML = '<option value="">-- Seleccionar EETT --</option>';
+      const list = [...eettList];
+      if (prev && !list.includes(prev) && prev !== '__OTRA__') list.unshift(prev);
+      list.forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e; opt.textContent = e;
+        sel.appendChild(opt);
+      });
+      const optOtra = document.createElement('option');
+      optOtra.value = '__OTRA__';
+      optOtra.textContent = '➕ Otra (digitar manualmente)';
+      sel.appendChild(optOtra);
+      if (prev) sel.value = prev;
+      onChangeCierreEett();
+    }
+
+    function onChangeCierreEett() {
+      const isOtra = document.getElementById('cie-eett').value === '__OTRA__';
+      document.getElementById('cie-wrap-eett-manual').classList.toggle('hidden', !isOtra);
+    }
+
+    function buscarCierreEnExcel() {
+      const pat = document.getElementById('cie-patente').value.trim().toUpperCase();
+      if (pat.length < 4) { toast('Ingresa al menos 4 caracteres de la patente.'); return; }
+      const pNorm = pat.replace(/[^A-Z0-9]/g, '');
+      cierreSelectedTrip = null;
+      cierreManualActivo = false;
+      document.getElementById('cie-box-resultados').classList.add('hidden');
+      document.getElementById('cie-box-alerta-manual').classList.add('hidden');
+      document.getElementById('cie-box-form').classList.add('hidden');
+
+      const matches = viajesLocales.map(v => {
+        const idN = String(v.idViaje || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const v1 = String(v.vehiculo || '').replace(/[^A-Z0-9]/g, '');
+        const v2 = String(v.vehiculoSecundario || '').replace(/[^A-Z0-9]/g, '');
+        let prio = 99;
+        if (v2 === pNorm || idN === pNorm) prio = 0;
+        else if (v2.includes(pNorm) || idN.includes(pNorm)) prio = 2;
+        else if (v1 === pNorm || v1.includes(pNorm)) prio = 5;
+        return prio < 99 ? { v, prio } : null;
+      }).filter(Boolean).sort((a, b) => a.prio - b.prio).map(x => x.v);
+
+      if (matches.length === 0) {
+        activarManualCierre();
+        return;
+      }
+      document.getElementById('cie-box-resultados').classList.remove('hidden');
+      document.getElementById('cie-lbl-resultados').textContent =
+        matches.length > 1 ? `Se encontraron ${matches.length} viajes para ${pat}:` : `Viaje encontrado para ${pat}:`;
+      document.getElementById('cie-lista-viajes').innerHTML = matches.map((v, idx) => `
+        <div class="trip-option ${idx === 0 ? 'selected' : ''}" onclick="seleccionarViajeCierre(${idx})" id="cie-trip-opt-${idx}">
+          <div style="display:flex; justify-content:space-between; font-weight:700; gap:6px;">
+            <span>Tracto: ${v.vehiculoSecundario || v.vehiculo} — ${v.eett}</span>
+            <span class="pill pill-blue">🔒 CIERRE</span>
+          </div>
+          <div class="trip-meta">
+            <span class="pill pill-blue">Viaje ${v.idViaje}</span>
+            <span class="pill">${v.depositoOrigen} → ${v.depositoDestino}</span>
+            <span class="pill">${v.palletsDespachados || v.palletsPlanificados} pallets</span>
+          </div>
+        </div>
+      `).join('');
+      window._viajesCierreEncontrados = matches;
+      seleccionarViajeCierre(0);
+    }
+
+    function seleccionarViajeCierre(idx) {
+      const v = (window._viajesCierreEncontrados || [])[idx];
+      if (!v) return;
+      cierreSelectedTrip = v;
+      document.querySelectorAll('#cie-lista-viajes .trip-option').forEach((el, i) => el.classList.toggle('selected', i === idx));
+      document.getElementById('cie-box-form').classList.remove('hidden');
+      poblarSelectCierreEett(v.eett);
+      document.getElementById('cie-pallets').value = v.palletsDespachados || v.palletsPlanificados || 0;
+      document.getElementById('cie-obs').value = '';
+    }
+
+    function activarManualCierre() {
+      cierreManualActivo = true;
+      cierreSelectedTrip = null;
+      document.getElementById('cie-box-resultados').classList.add('hidden');
+      document.getElementById('cie-box-alerta-manual').classList.remove('hidden');
+      document.getElementById('cie-box-form').classList.remove('hidden');
+      poblarSelectCierreEett('');
+      document.getElementById('cie-pallets').value = '0';
+      document.getElementById('cie-obs').value = '';
+    }
+
+    function limpiarFormCierre() {
+      cierreSelectedTrip = null;
+      cierreManualActivo = false;
+      document.getElementById('cie-patente').value = '';
+      document.getElementById('cie-eett-manual').value = '';
+      document.getElementById('cie-pallets').value = '0';
+      document.getElementById('cie-obs').value = '';
+      document.getElementById('cie-box-resultados').classList.add('hidden');
+      document.getElementById('cie-box-alerta-manual').classList.add('hidden');
+      document.getElementById('cie-box-form').classList.add('hidden');
+    }
+
+    async function iniciarCierreApp() {
+      const textoBuscado = document.getElementById('cie-patente').value.trim().toUpperCase();
+      const v = cierreSelectedTrip || {};
+      const patente = (!cierreManualActivo && (v.vehiculoSecundario || v.vehiculo))
+        ? (v.vehiculoSecundario || v.vehiculo)
+        : textoBuscado;
+      let eettFinal = document.getElementById('cie-eett').value;
+      if (eettFinal === '__OTRA__') eettFinal = document.getElementById('cie-eett-manual').value.trim();
+      if (!patente) { toast('Ingresa la patente o ID de viaje.'); return; }
+      if (!eettFinal) { toast('Selecciona o digita la Empresa de Transporte.'); return; }
+
+      const clientStartMs = Date.now();
+      const dAhora = new Date(clientStartMs);
+      const horaTxt = String(dAhora.getHours()).padStart(2,'0') + ':' + String(dAhora.getMinutes()).padStart(2,'0') + ':' + String(dAhora.getSeconds()).padStart(2,'0');
+      const pallets = Number(document.getElementById('cie-pallets').value) || 0;
+      const payload = {
+        usuarioCorreo: currentUser.correo,
+        patente: patente,
+        eettFinal: eettFinal,
+        eettOriginal: v.eett || '',
+        origenDato: cierreManualActivo ? 'MANUAL' : 'EXCEL',
+        idViaje: v.idViaje || '',
+        vehiculoPrincipal: v.vehiculo || patente,
+        vehiculoSecundario: v.vehiculoSecundario || '',
+        palletsPlanificados: v.palletsPlanificados || pallets,
+        palletsDespachados: pallets,
+        tipoVehiculo: v.tipoVehiculo || '',
+        categoria: v.categoria || '',
+        depositoOrigen: v.depositoOrigen || '',
+        depositoDestino: v.depositoDestino || appConfig.PLANTA_OBJETIVO,
+        codigoEETT: v.codigoEETT || '',
+        jornadaExcel: v.jornada || '',
+        estadoExcel: v.estado || '',
+        anden: '',
+        observacion: document.getElementById('cie-obs').value.trim(),
+        tipoOperacion: 'CIERRE',
+        clientStartMs: clientStartMs
+      };
+
+      const tempId = 'TEMP-' + clientStartMs;
+      activosList.unshift({
+        idRegistro: tempId,
+        elapsedMs: 0,
+        horaInicioTexto: horaTxt,
+        patente: patente,
+        eett: eettFinal,
+        idViaje: payload.idViaje,
+        pallets: pallets,
+        tipoVehiculo: payload.tipoVehiculo,
+        observacion: payload.observacion,
+        tipoOperacion: 'CIERRE',
+        operador: currentUser.usuario
+      });
+      renderActivos();
+      limpiarFormCierre();
+      toast('🔒 Temporizador de cierre iniciado para ' + patente);
+
+      try {
+        const res = await apiCall('iniciarDescarga', payload);
+        activosList = combinarActivosConOffline(res.activos || []);
+        renderActivos();
+      } catch (err) {
+        activosList = activosList.filter(a => a.idRegistro !== tempId);
+        renderActivos();
+        toast('Error al iniciar cierre: ' + err.message);
+      }
+    }
+
     function cambiarModoManual(modo) {
-      modoManualOperacion = (modo === 'DESCARGA' || modo === 'D+C') ? modo : 'CARGA';
+      modoManualOperacion = modo === 'DESCARGA' ? 'DESCARGA' : 'CARGA';
       document.getElementById('man-btn-modo-carga').className = modoManualOperacion === 'CARGA' ? 'btn btn-primary' : 'btn btn-outline';
       document.getElementById('man-btn-modo-descarga').className = modoManualOperacion === 'DESCARGA' ? 'btn btn-primary' : 'btn btn-outline';
-      document.getElementById('man-btn-modo-dc').className = modoManualOperacion === 'D+C' ? 'btn btn-primary' : 'btn btn-outline';
       if (modoManualOperacion === 'CARGA') {
         document.getElementById('man-lbl-busqueda-input').textContent = '1. Patente del Tracto (o ID de Viaje) — Jornada Hoy';
         document.getElementById('man-patente').placeholder = 'EJ: TVHZ13';
-      } else if (modoManualOperacion === 'DESCARGA') {
+      } else {
         document.getElementById('man-lbl-busqueda-input').textContent = '1. ID de Viaje (o Patente) — Todas las jornadas';
         document.getElementById('man-patente').placeholder = 'EJ: 743416';
-      } else {
-        document.getElementById('man-lbl-busqueda-input').textContent = '1. Patente o ID de Viaje — Unión Descarga + Carga (PN8000)';
-        document.getElementById('man-patente').placeholder = 'EJ: TVHZ13 o 743416';
       }
       document.getElementById('man-operacion').value = modoManualOperacion;
       limpiarFormManual();
@@ -1984,18 +2123,10 @@
       pill.textContent = `Duración: ${mins} min`;
     }
 
-    function cambiarManualADCyBuscar(pat) {
-      cambiarModoManual('D+C');
-      document.getElementById('man-patente').value = pat;
-      buscarManualEnExcel();
-    }
-
     function activarSinExcelManual() {
       manualSinExcelActivo = true;
       manualMatchedTrip = null;
       document.getElementById('man-box-resultados-viajes').classList.add('hidden');
-      const bDc = document.getElementById('man-banner-auto-dc');
-      if (bDc) { bDc.classList.add('hidden'); bDc.innerHTML = ''; }
       document.getElementById('man-box-alerta-manual').classList.remove('hidden');
       document.getElementById('man-operacion').value = modoManualOperacion;
       poblarSelectManEett('');
@@ -2010,19 +2141,6 @@
       document.getElementById('man-box-alerta-manual').classList.add('hidden');
       document.getElementById('man-box-resultados-viajes').classList.remove('hidden');
 
-      const bannerDc = document.getElementById('man-banner-auto-dc');
-      if (bannerDc) {
-        const patKey = String(viajes[0].vehiculoSecundario || viajes[0].vehiculo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const dcPairs = (modoManualOperacion !== 'D+C' && patKey && viajesLocales.length > 0) ? emparejarViajesDC(viajesLocales, patKey) : [];
-        if (dcPairs.length > 0) {
-          bannerDc.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><span>🔄 <strong>Unión de Flujo detectada (D+C):</strong> La patente <strong>${patKey}</strong> tiene viaje de DESCARGA + CARGA en PN8000.</span><button type="button" class="btn btn-primary btn-sm" onclick="cambiarManualADCyBuscar('${String(pat || '').replace(/'/g, "\\'")}')">Cambiar a 🔄 D+C</button></div>`;
-          bannerDc.classList.remove('hidden');
-        } else {
-          bannerDc.classList.add('hidden');
-          bannerDc.innerHTML = '';
-        }
-      }
-
       document.getElementById('man-lbl-resultados-titulo').textContent =
         viajes.length > 1
           ? `Se encontraron ${viajes.length} viajes para ${pat}. Elige cuál estás registrando:`
@@ -2032,9 +2150,8 @@
         <div class="trip-option ${idx === 0 ? 'selected' : ''}" onclick="seleccionarViajeManual(${idx})" id="man-trip-opt-${idx}">
           <div style="display:flex; justify-content:space-between; font-weight:700; flex-wrap:wrap; gap:6px;">
             <span>Tracto: ${v.vehiculoSecundario || v.vehiculo} — ${v.eett}</span>
-            <span class="pill ${v.tipoOperacion === 'CARGA' ? 'pill-amber' : (v.tipoOperacion === 'D+C' ? 'pill-blue' : 'pill-green')}">${v.tipoOperacion === 'CARGA' ? '📦 CARGA' : (v.tipoOperacion === 'D+C' ? '🔄 D+C' : '📥 DESCARGA')}</span>
+            <span class="pill ${v.tipoOperacion === 'CARGA' ? 'pill-amber' : 'pill-green'}">${v.tipoOperacion === 'CARGA' ? '📦 CARGA' : '📥 DESCARGA'}</span>
           </div>
-          ${v.detalleDC ? `<div style="font-size:12px; color:#1e40af; margin-top:6px; font-weight:600;">🔄 ${v.detalleDC}</div>` : ''}
           <div class="trip-meta">
             <span class="pill pill-blue">Viaje ${v.idViaje}</span>
             <span class="pill">${v.depositoOrigen} → ${v.depositoDestino}</span>
@@ -2075,10 +2192,6 @@
       document.getElementById('man-box-alerta-manual').classList.add('hidden');
 
       if (!incluirOtros && viajesLocales.length > 0) {
-        if (modoManualOperacion === 'D+C') {
-          mostrarResultadosManual(emparejarViajesDC(viajesLocales, pNorm), pat);
-          return;
-        }
         const localMatches = viajesLocales
           .filter(v => v.tipoOperacion === modoManualOperacion)
           .map(v => {
