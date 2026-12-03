@@ -171,7 +171,7 @@
 
     <nav class="nav-tabs" id="nav-tabs">
       <button class="nav-tab active" data-tab="tiempos" onclick="switchTab('tiempos')">⏱️ Toma de Tiempos</button>
-      <button class="nav-tab" data-tab="cierre" id="tab-btn-cierre" onclick="switchTab('cierre')">🔒 Cierre Camión</button>
+      <button class="nav-tab hidden" data-tab="cierre" id="tab-btn-cierre" onclick="switchTab('cierre')">🔒 Cierre Camión</button>
       <button class="nav-tab" data-tab="manual" id="tab-btn-manual" onclick="switchTab('manual')">📝 Registro Manual</button>
       <button class="nav-tab hidden" data-tab="moderador" id="tab-btn-moderador" onclick="switchTab('moderador')">🛡️ Moderador</button>
     </nav>
@@ -520,13 +520,13 @@
     <div id="mw-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 
-  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.21 · Novedades</button>
+  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.22 · Novedades</button>
 
   <!-- MODAL NOVEDADES / ACTUALIZACIONES -->
   <div id="modal-novedades" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:320; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalNovedades()">
     <div class="card" style="width:100%; max-width:520px; max-height:85vh; overflow-y:auto; margin:0; border:2px solid var(--primary);">
       <div class="card-title">
-        <span>🚀 Novedades y Actualizaciones (v4.21)</span>
+        <span>🚀 Novedades y Actualizaciones (v4.22)</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalNovedades()">✕</button>
       </div>
       <div id="apk-status-box" style="margin-bottom:12px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:13px;"></div>
@@ -614,7 +614,7 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwcS_MhVJN53YzKW7vGoLOCHt6WRuGv_zA8hKX3epi6X456P5pP09OrnS8A1-kogkH8nA/exec';
-    const CLIENT_APP_VERSION = '4.21';
+    const CLIENT_APP_VERSION = '4.22';
     const APK_DOWNLOAD_URL = 'https://icatalanr-sys.github.io/Medicion-Tiempo/CCU-Tiempos.apk';
     let latestApkVersionServer = '2.4';
     const STORAGE_SESSION_KEY = 'pn8000_pwa_session';
@@ -928,15 +928,10 @@
         }
       }
       const notas = [
-        { ver: 'v4.21', destacada: true, titulo: '✨ ÚLTIMA ACTUALIZACIÓN: Cierre Camión, Nuevo Logo y Widget Multi-Camión', items: [
-          'Nuevo módulo 🔒 Cierre Camión para medir el tiempo de cierre y sellado antes de salir (se eliminaron Offline y D+C).',
+        { ver: 'v4.22', destacada: true, titulo: '✨ ÚLTIMA ACTUALIZACIÓN: Widget Flotante Multi-Camión', items: [
           '📌 Widget Flotante Multi-Camión: fija varios camiones a la vez encima de otras apps y detén cada uno con su botón PARAR.',
-          'Nuevo logo oficial CCU dentro de un reloj temporizador.'
+          '📝 Registro Manual Multi-Camión: botón ▶ COMENZAR Y AÑADIR CAMIÓN para monitorear varios camiones con hora de inicio automática y hora de término manual.'
         ], img: './widget-ejemplo.jpg', imgCaption: 'Ejemplo en tablet: así se ve el widget flotante sobre otras aplicaciones.' },
-        { ver: 'v4.10 - v4.18', titulo: '📝 Registro Manual y Control por Gestor', items: [
-          'Módulo 📝 Registro Manual con botón ▶ COMENZAR Y AÑADIR CAMIÓN para monitorear varios camiones con hora de término manual.',
-          'Cada gestor ve solo sus propias tomas en curso y el Moderador puede ver y detener todas.'
-        ]},
         { ver: 'v4.6', titulo: '⚡ Monitoreo en Vivo (4s) y Rotación Libre', items: [
           'Actualización automática cada 4 segundos de los camiones activos y etiqueta 👤 del gestor.',
           'Rotación vertical y horizontal habilitada.'
