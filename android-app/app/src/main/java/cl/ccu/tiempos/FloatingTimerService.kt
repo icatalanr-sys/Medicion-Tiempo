@@ -22,6 +22,12 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
 
 class FloatingTimerService : Service() {
     companion object {
@@ -35,6 +41,8 @@ class FloatingTimerService : Service() {
         val eett: String,
         val startEpochMs: Long,
         val metaMin: Int,
+        val usuarioCorreo: String = "",
+        val apiUrl: String = "",
         var txtTimer: TextView? = null
     )
 
@@ -76,8 +84,10 @@ class FloatingTimerService : Service() {
         val eett = intent.getStringExtra("eett") ?: ""
         val startEpochMs = intent.getLongExtra("startEpochMs", System.currentTimeMillis())
         val metaMin = intent.getIntExtra("metaMin", 45)
+        val usuarioCorreo = intent.getStringExtra("usuarioCorreo") ?: ""
+        val apiUrl = intent.getStringExtra("apiUrl") ?: ""
 
-        items[idRegistro] = TimerItem(idRegistro, patente, eett, startEpochMs, metaMin)
+        items[idRegistro] = TimerItem(idRegistro, patente, eett, startEpochMs, metaMin, usuarioCorreo, apiUrl)
         collapsed = false
 
         startForeground(101, buildNotification())
@@ -229,7 +239,7 @@ class FloatingTimerService : Service() {
         rowsContainer.removeAllViews()
 
         if (items.isEmpty()) {
-            stopSelf()
+            handler.postDelayed({ if (items.isEmpty()) stopSelf() }, 1500L)
             return
         }
 
@@ -284,6 +294,8 @@ class FloatingTimerService : Service() {
                 minWidth = 0
                 minimumWidth = 0
                 setOnClickListener {
+                    val stopMs = System.currentTimeMillis()
+                    finalizarEnServidorDesdeServicio(item, stopMs)
                     val stopIntent = Intent(ACTION_STOP_TIMER).apply {
                         setPackage(packageName)
                         putExtra("idRegistro", item.idRegistro)
@@ -310,6 +322,47 @@ class FloatingTimerService : Service() {
             row.addView(btnUnpin)
             rowsContainer.addView(row)
         }
+    }
+
+    private fun finalizarEnServidorDesdeServicio(item: TimerItem, stopMs: Long) {
+        if (item.apiUrl.isBlank() || item.usuarioCorreo.isBlank()) return
+        val appCtx = applicationContext
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("action", "finalizarDescarga")
+                    put("args", JSONArray().apply {
+                        put(item.idRegistro)
+                        put(item.usuarioCorreo)
+                        put("")
+                        put(stopMs)
+                    })
+                }
+                val conn = (URL(item.apiUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    instanceFollowRedirects = true
+                    doOutput = true
+                    connectTimeout = 15000
+                    readTimeout = 20000
+                    setRequestProperty("Content-Type", "text/plain;charset=utf-8")
+                }
+                OutputStreamWriter(conn.outputStream, "UTF-8").use { it.write(payload.toString()) }
+                val code = conn.responseCode
+                val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()?.use { it.readText() } ?: ""
+                conn.disconnect()
+                if (body.isNotBlank()) {
+                    val json = JSONObject(body)
+                    if (json.optBoolean("ok", false)) {
+                        val data = json.optJSONObject("data")
+                        val mins = data?.optDouble("duracionMin", 0.0) ?: 0.0
+                        handler.post {
+                            Toast.makeText(appCtx, "✅ ${item.patente} finalizada ($mins min)", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }.start()
     }
 
     override fun onDestroy() {
