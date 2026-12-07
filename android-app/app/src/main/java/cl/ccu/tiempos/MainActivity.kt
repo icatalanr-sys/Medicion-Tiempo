@@ -27,7 +27,9 @@ class MainActivity : Activity() {
         val patente: String,
         val eett: String,
         val startEpochMs: Long,
-        val metaMin: Int
+        val metaMin: Int,
+        val usuarioCorreo: String,
+        val apiUrl: String
     )
 
     private val stopReceiver = object : BroadcastReceiver() {
@@ -109,6 +111,8 @@ class MainActivity : Activity() {
             putExtra("eett", args.eett)
             putExtra("startEpochMs", args.startEpochMs)
             putExtra("metaMin", args.metaMin)
+            putExtra("usuarioCorreo", args.usuarioCorreo)
+            putExtra("apiUrl", args.apiUrl)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
@@ -122,7 +126,7 @@ class MainActivity : Activity() {
         fun isAvailable(): Boolean = true
 
         @JavascriptInterface
-        fun getAppVersion(): String = "2.4"
+        fun getAppVersion(): String = "2.5"
 
         @JavascriptInterface
         fun openExternalUrl(url: String) {
@@ -136,7 +140,20 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun startFloating(idRegistro: String, patente: String, eett: String, startEpochMs: Long, metaMin: Int) {
-            val args = WidgetArgs(idRegistro, patente, eett, startEpochMs, metaMin)
+            startFloating(idRegistro, patente, eett, startEpochMs, metaMin, "", "")
+        }
+
+        @JavascriptInterface
+        fun startFloating(
+            idRegistro: String,
+            patente: String,
+            eett: String,
+            startEpochMs: Long,
+            metaMin: Int,
+            usuarioCorreo: String,
+            apiUrl: String
+        ) {
+            val args = WidgetArgs(idRegistro, patente, eett, startEpochMs, metaMin, usuarioCorreo, apiUrl)
             runOnUiThread {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
                     pendingWidgetArgs = args
