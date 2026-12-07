@@ -163,6 +163,7 @@
         <span id="badge-conn-status" class="pill pill-green" style="font-size:11px;">🟢 En línea</span>
         <button id="btn-apk-update-pill" class="btn btn-amber btn-sm hidden" onclick="abrirModalNovedades()">⚠️ Actualizar APK</button>
         <button id="btn-update-pill" class="btn btn-amber btn-sm hidden" onclick="window.location.reload()">🔔 Actualizar</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalGuia()" title="Guía rápida de uso" style="background:rgba(255,255,255,0.15); color:#fff; border-color:rgba(255,255,255,0.35);">❓ Guía</button>
         <span id="lbl-user-info"></span>
         <button class="btn-logout" onclick="abrirModalCambiarClave()" title="Cambiar mi contraseña">🔑 Clave</button>
         <button class="btn-logout" onclick="doLogout()">Salir</button>
@@ -179,6 +180,7 @@
     <main class="container">
       <!-- TOMA DE TIEMPOS -->
       <section id="tab-tiempos">
+        <div id="box-resumen-final" class="hidden" style="margin-bottom:12px; padding:12px 14px; border-radius:12px; background:#dcfce7; border:2px solid #16a34a; color:#14532d; font-size:14px; font-weight:700;"></div>
         <div class="card">
           <div class="card-title">
             <span>🚚 Camiones en Descarga (<span id="count-activos">0</span>)</span>
@@ -201,9 +203,11 @@
           </div>
 
           <div class="grid-2" style="align-items:end; margin-bottom:12px;">
-            <div>
+            <div style="position:relative;">
               <label id="lbl-busqueda-input">1. Patente del Tracto (o ID de Viaje) — Jornada Hoy</label>
-              <input type="text" id="inp-patente" class="input-patente" placeholder="EJ: TVHZ13" onkeydown="if(event.key==='Enter') buscarPorPatente()" />
+              <input type="text" id="inp-patente" class="input-patente" placeholder="EJ: TVHZ13" autocomplete="off"
+                     oninput="onInputAutocompletar('toma')" onkeydown="if(event.key==='Enter') buscarPorPatente()" />
+              <div id="ac-lista-toma" class="hidden" style="position:absolute; left:0; right:0; top:100%; z-index:80; background:#fff; border:2px solid var(--primary); border-radius:10px; box-shadow:0 10px 25px rgba(0,0,0,0.18); max-height:240px; overflow-y:auto; margin-top:4px;"></div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button class="btn btn-primary" id="btn-buscar-patente" style="flex:1;" onclick="buscarPorPatente()">🔍 Buscar en Excel</button>
@@ -263,6 +267,17 @@
             </button>
           </div>
         </div>
+
+        <!-- Historial del propio gestor (Hoy) -->
+        <div class="card">
+          <div class="card-title">
+            <span>📋 Mis Mediciones de Hoy (<span id="count-mis-hoy">0</span>)</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="refrescarEstado()">🔄 Actualizar</button>
+          </div>
+          <div id="lista-mis-hoy" style="display:flex; flex-direction:column; gap:8px;">
+            <div style="color:var(--muted); font-size:13px;">Aún no tienes mediciones finalizadas hoy.</div>
+          </div>
+        </div>
       </section>
 
       <!-- REGISTRO MANUAL (HORA INICIO / TÉRMINO) -->
@@ -287,9 +302,11 @@
           </div>
 
           <div class="grid-2" style="align-items:end; margin-bottom:12px;">
-            <div>
+            <div style="position:relative;">
               <label id="man-lbl-busqueda-input">1. Patente del Tracto (o ID de Viaje) — Jornada Hoy</label>
-              <input type="text" id="man-patente" class="input-patente" placeholder="EJ: TVHZ13" onkeydown="if(event.key==='Enter') buscarManualEnExcel()" />
+              <input type="text" id="man-patente" class="input-patente" placeholder="EJ: TVHZ13" autocomplete="off"
+                     oninput="onInputAutocompletar('manual')" onkeydown="if(event.key==='Enter') buscarManualEnExcel()" />
+              <div id="ac-lista-manual" class="hidden" style="position:absolute; left:0; right:0; top:100%; z-index:80; background:#fff; border:2px solid var(--primary); border-radius:10px; box-shadow:0 10px 25px rgba(0,0,0,0.18); max-height:240px; overflow-y:auto; margin-top:4px;"></div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" id="man-btn-buscar" style="flex:1;" onclick="buscarManualEnExcel()">🔍 Buscar en Excel</button>
@@ -520,13 +537,46 @@
     <div id="mw-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 
-  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.22 · Novedades</button>
+  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.23 · Novedades</button>
+
+  <!-- MODAL GUÍA RÁPIDA PASO A PASO -->
+  <div id="modal-guia" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:325; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalGuia()">
+    <div class="card" style="width:100%; max-width:520px; max-height:86vh; overflow-y:auto; margin:0; border:2px solid var(--primary);">
+      <div class="card-title">
+        <span>❓ Guía Rápida de Uso</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalGuia()">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:13px;">
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+          <strong style="color:var(--primary);">1️⃣ Elige el tipo de operación</strong>
+          <div style="color:#334155; margin-top:3px;">Selecciona <strong>📦 CARGA (Hoy)</strong> para buscar por patente del día actual, o <strong>📥 DESCARGA (ID Viaje)</strong> para buscar por número de viaje.</div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+          <strong style="color:var(--primary);">2️⃣ Escribe y selecciona del autocompletado</strong>
+          <div style="color:#334155; margin-top:3px;">Al escribir 2 o más letras/números aparecerán sugerencias automáticas; tócala para autocompletar la empresa y pallets al instante.</div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+          <strong style="color:var(--primary);">3️⃣ Inicia el temporizador y usa 📌 Widget</strong>
+          <div style="color:#334155; margin-top:3px;">Toca <strong>▶ INICIAR TEMPORIZADOR</strong>. Si usarás otras apps en la tablet, toca <strong>📌 Widget</strong> para dejar el cronómetro flotando con su botón <strong>⏹ PARAR</strong>.</div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+          <strong style="color:var(--primary);">4️⃣ ¿Necesitas poner horas manualmente?</strong>
+          <div style="color:#334155; margin-top:3px;">Usa la pestaña <strong>📝 Registro Manual</strong> para añadir varios camiones a la vez y digitar manualmente la hora de término.</div>
+        </div>
+        <div style="background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px; padding:10px 12px; color:#991b1b;">
+          <strong>⚠️ ¿No existe información sobre patentes del día actual?</strong>
+          <div style="margin-top:4px;">Si buscas una patente o viaje de hoy y no aparece en el buscador, <strong>contáctate con el administrador o moderador para cargar el Excel y solucionar el problema</strong>.</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%; margin-top:12px;" onclick="cerrarModalGuia()">✓ Entendido</button>
+    </div>
+  </div>
 
   <!-- MODAL NOVEDADES / ACTUALIZACIONES -->
   <div id="modal-novedades" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:320; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalNovedades()">
     <div class="card" style="width:100%; max-width:520px; max-height:85vh; overflow-y:auto; margin:0; border:2px solid var(--primary);">
       <div class="card-title">
-        <span>🚀 Novedades y Actualizaciones (v4.22)</span>
+        <span>🚀 Novedades y Actualizaciones (v4.23)</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalNovedades()">✕</button>
       </div>
       <div id="apk-status-box" style="margin-bottom:12px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:13px;"></div>
@@ -614,7 +664,7 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwcS_MhVJN53YzKW7vGoLOCHt6WRuGv_zA8hKX3epi6X456P5pP09OrnS8A1-kogkH8nA/exec';
-    const CLIENT_APP_VERSION = '4.22';
+    const CLIENT_APP_VERSION = '4.23';
     const APK_DOWNLOAD_URL = 'https://icatalanr-sys.github.io/Medicion-Tiempo/CCU-Tiempos.apk';
     let latestApkVersionServer = '2.4';
     const STORAGE_SESSION_KEY = 'pn8000_pwa_session';
@@ -628,6 +678,7 @@
     let eettList = [];
     let viajesLocales = [];
     let activosList = [];
+    let misRegistrosHoy = [];
     let timerInterval = null;
     let versionCheckInterval = null;
     let updateCountdownTimer = null;
@@ -952,6 +1003,105 @@
       document.getElementById('modal-novedades').classList.remove('hidden');
     }
 
+    function abrirModalGuia() {
+      document.getElementById('modal-guia').classList.remove('hidden');
+    }
+    function cerrarModalGuia() {
+      document.getElementById('modal-guia').classList.add('hidden');
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#inp-patente') && !e.target.closest('#ac-lista-toma')) {
+        const b = document.getElementById('ac-lista-toma'); if (b) b.classList.add('hidden');
+      }
+      if (!e.target.closest('#man-patente') && !e.target.closest('#ac-lista-manual')) {
+        const b = document.getElementById('ac-lista-manual'); if (b) b.classList.add('hidden');
+      }
+    });
+
+    function onInputAutocompletar(ctx) {
+      const inpId = ctx === 'manual' ? 'man-patente' : 'inp-patente';
+      const boxId = ctx === 'manual' ? 'ac-lista-manual' : 'ac-lista-toma';
+      const modo = ctx === 'manual' ? modoManualOperacion : modoOperacionActual;
+      const box = document.getElementById(boxId);
+      const val = (document.getElementById(inpId).value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!box || val.length < 2 || viajesLocales.length === 0) {
+        if (box) box.classList.add('hidden');
+        return;
+      }
+      const matches = viajesLocales
+        .filter(v => v.tipoOperacion === modo)
+        .filter(v => {
+          const idN = String(v.idViaje || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const v1 = String(v.vehiculo || '').replace(/[^A-Z0-9]/g, '');
+          const v2 = String(v.vehiculoSecundario || '').replace(/[^A-Z0-9]/g, '');
+          return v2.includes(val) || idN.includes(val) || v1.includes(val);
+        })
+        .slice(0, 6);
+
+      if (matches.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      window['_acMatches_' + ctx] = matches;
+      box.innerHTML = matches.map((v, i) => `
+        <div onclick="seleccionarAutocompletado('${ctx}', ${i})" style="padding:10px 12px; border-bottom:1px solid #e2e8f0; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <strong style="font-size:14px; color:#020617;">${v.vehiculoSecundario || v.vehiculo}</strong>
+            <span style="font-size:12px; color:#334155;"> · ${v.eett}</span>
+            <div style="font-size:11px; color:#64748b;">Viaje ${v.idViaje} · ${v.depositoOrigen} → ${v.depositoDestino} · ${v.palletsDespachados || v.palletsPlanificados || 0} pal</div>
+          </div>
+          <span class="pill ${v.tipoOperacion === 'CARGA' ? 'pill-amber' : 'pill-green'}">${v.tipoOperacion}</span>
+        </div>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    function seleccionarAutocompletado(ctx, idx) {
+      const v = (window['_acMatches_' + ctx] || [])[idx];
+      const box = document.getElementById(ctx === 'manual' ? 'ac-lista-manual' : 'ac-lista-toma');
+      if (box) box.classList.add('hidden');
+      if (!v) return;
+      const inp = document.getElementById(ctx === 'manual' ? 'man-patente' : 'inp-patente');
+      if (inp) inp.value = (ctx === 'manual' ? modoManualOperacion : modoOperacionActual) === 'DESCARGA' ? v.idViaje : (v.vehiculoSecundario || v.vehiculo);
+      if (ctx === 'manual') mostrarResultadosManual([v], inp.value);
+      else mostrarResultadosBusqueda([v], inp.value);
+    }
+
+    function renderMisRegistrosHoy() {
+      const wrap = document.getElementById('lista-mis-hoy');
+      const cnt = document.getElementById('count-mis-hoy');
+      if (!wrap || !cnt) return;
+      cnt.textContent = misRegistrosHoy.length;
+      if (misRegistrosHoy.length === 0) {
+        wrap.innerHTML = '<div style="color:var(--muted); font-size:13px;">Aún no tienes mediciones finalizadas hoy.</div>';
+        return;
+      }
+      wrap.innerHTML = misRegistrosHoy.map(r => `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#f8fafc;">
+          <div>
+            <strong style="font-size:15px;">🚛 ${r.patente}</strong>
+            <span class="pill ${r.tipoOperacion === 'CARGA' ? 'pill-amber' : (r.tipoOperacion === 'CIERRE' ? 'pill-blue' : 'pill-green')}" style="margin-left:6px;">${r.tipoOperacion}</span>
+            <div style="font-size:12px; color:#334155; margin-top:2px;">${r.eett}${r.idViaje ? ' · Viaje ' + r.idViaje : ''} · ${r.pallets} pal</div>
+            <div style="font-size:11px; color:var(--muted);">🕒 ${r.horaInicio} → ${r.horaFin}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:16px; font-weight:800; color:var(--primary);">${r.duracionMin} min</div>
+            <span class="pill ${r.cumpleMeta === 'SI' ? 'pill-green' : 'pill-red'}">Meta: ${r.cumpleMeta || '-'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function mostrarResumenFinalBanner(patente, duracionMin, cumpleMeta) {
+      const el = document.getElementById('box-resumen-final');
+      if (!el) return;
+      el.innerHTML = `✅ <strong>${patente}</strong> finalizada correctamente · <strong>${duracionMin} min</strong> · Meta: <strong>${cumpleMeta}</strong>`;
+      el.classList.remove('hidden');
+      if (window._resumenTimer) clearTimeout(window._resumenTimer);
+      window._resumenTimer = setTimeout(() => { el.classList.add('hidden'); }, 8000);
+    }
+
     function cerrarModalNovedades() {
       document.getElementById('modal-novedades').classList.add('hidden');
     }
@@ -1141,12 +1291,14 @@
           }));
         } catch (e) {}
         activosList = combinarActivosConOffline(res.activos || []);
+        misRegistrosHoy = res.misRegistrosHoy || [];
         document.getElementById('lbl-planta').textContent = appConfig.PLANTA_OBJETIVO;
         document.getElementById('lbl-maestra-info').textContent =
           res.totalViajesPlanta + ' viajes ' + appConfig.PLANTA_OBJETIVO +
           (res.ultimaCarga ? ' (Carga: ' + res.ultimaCarga + ')' : '');
         poblarSelectEett();
         renderActivos();
+        renderMisRegistrosHoy();
       } catch (err) {
         if (esErrorDeRed(err) && cargarCacheOfflineEnMemoria()) {
           actualizarEstadoConexionUI();
@@ -1697,6 +1849,13 @@
         toast('Sincronizando inicio, intenta en 1 segundo...');
         return;
       }
+      const cardTimer = document.querySelector(`#card-${idRegistro} .timer-display`);
+      if (cardTimer) {
+        const diffMs = (Number(cardTimer.dataset.elapsed) || 0) + (Date.now() - (Number(cardTimer.dataset.sync) || Date.now()));
+        if (diffMs < 60000 && !confirm(`La medición de ${patente} lleva menos de 1 minuto. ¿Seguro que deseas finalizarla?`)) {
+          return;
+        }
+      }
       const clientStopMs = Date.now();
 
       if (String(idRegistro).startsWith('OFF-')) {
@@ -1723,7 +1882,10 @@
       try {
         const res = await apiCall('finalizarDescarga', idRegistro, currentUser.correo, '', clientStopMs);
         activosList = combinarActivosConOffline(res.activos || activosList);
+        if (res.misRegistrosHoy) misRegistrosHoy = res.misRegistrosHoy;
         renderActivos();
+        renderMisRegistrosHoy();
+        mostrarResumenFinalBanner(patente, res.duracionMin, res.cumpleMeta);
         toast(`✅ ${patente} finalizada en ${res.duracionMin} min (Meta: ${res.cumpleMeta})`);
       } catch (err) {
         activosList = backup;
@@ -2446,6 +2608,7 @@
         manualMonitorList = manualMonitorList.filter(x => x.localId !== localId);
         guardarManualMonitorStorage();
         renderManualMonitorList();
+        if (res.misRegistrosHoy) { misRegistrosHoy = res.misRegistrosHoy; renderMisRegistrosHoy(); }
         toast(`✅ ${it.patente} guardado (${res.duracionMin} min · Meta: ${res.cumpleMeta})`);
       } catch (err) {
         if (btn) { btn.disabled = false; btn.textContent = '💾 FINALIZAR Y GUARDAR'; }
