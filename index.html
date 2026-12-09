@@ -537,7 +537,7 @@
     <div id="mw-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 
-  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.26 · Novedades</button>
+  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.27 · Novedades</button>
 
   <!-- MODAL GUÍA RÁPIDA PASO A PASO -->
   <div id="modal-guia" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:325; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalGuia()">
@@ -576,7 +576,7 @@
   <div id="modal-novedades" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:320; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalNovedades()">
     <div class="card" style="width:100%; max-width:520px; max-height:85vh; overflow-y:auto; margin:0; border:2px solid var(--primary);">
       <div class="card-title">
-                        <span>🚀 Novedades y Actualizaciones (v4.26)</span>
+                        <span>🚀 Novedades y Actualizaciones (v4.27)</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalNovedades()">✕</button>
       </div>
       <div id="apk-status-box" style="margin-bottom:12px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:13px;"></div>
@@ -664,7 +664,7 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwcS_MhVJN53YzKW7vGoLOCHt6WRuGv_zA8hKX3epi6X456P5pP09OrnS8A1-kogkH8nA/exec';
-    const CLIENT_APP_VERSION = '4.26';
+    const CLIENT_APP_VERSION = '4.27';
     const APK_DOWNLOAD_URL = 'https://icatalanr-sys.github.io/Medicion-Tiempo/CCU-Tiempos.apk';
     let latestApkVersionServer = '2.5';
     const STORAGE_SESSION_KEY = 'pn8000_pwa_session';
@@ -1024,22 +1024,39 @@
       return p.length === 3 ? (p[2] + p[1] + p[0]) : String(j || '');
     }
 
+    function renderizarSugerenciasAutocompletado(ctx, matches) {
+      const box = document.getElementById(ctx === 'manual' ? 'ac-lista-manual' : 'ac-lista-toma');
+      if (!box) return;
+      if (!matches || matches.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      window['_acMatches_' + ctx] = matches;
+      box.innerHTML = matches.map((v, i) => `
+        <div onclick="event.stopPropagation(); seleccionarAutocompletado('${ctx}', ${i})" style="padding:10px 12px; border-bottom:1px solid #e2e8f0; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <strong style="font-size:14px; color:#020617;">${v.vehiculoSecundario || v.vehiculo}</strong>
+            <span style="font-size:12px; color:#334155;"> · ${v.eett}</span>
+            <div style="font-size:11px; color:#475569;">Viaje <strong>${v.idViaje}</strong> · <strong style="color:#0369a1;">📅 ${v.jornada || 'Sin fecha'}</strong> · ${v.depositoOrigen} → ${v.depositoDestino} · ${v.palletsDespachados || v.palletsPlanificados || 0} pal</div>
+          </div>
+          <span class="pill ${v.tipoOperacion === 'CARGA' ? 'pill-amber' : 'pill-green'}">${v.tipoOperacion}</span>
+        </div>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
     function onInputAutocompletar(ctx) {
       const inpId = ctx === 'manual' ? 'man-patente' : 'inp-patente';
       const boxId = ctx === 'manual' ? 'ac-lista-manual' : 'ac-lista-toma';
       const modo = ctx === 'manual' ? modoManualOperacion : modoOperacionActual;
       const box = document.getElementById(boxId);
       const val = (document.getElementById(inpId).value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (window['_acTimer_' + ctx]) clearTimeout(window['_acTimer_' + ctx]);
       if (!box || val.length < 2) {
         if (box) box.classList.add('hidden');
         return;
       }
       const pool = viajesLocales.filter(v => v.tipoOperacion === modo);
-      if (pool.length === 0) {
-        box.innerHTML = `<div style="padding:10px 12px; font-size:12px; color:#92400e; background:#fef3c7;">ℹ️ Sin viajes de <strong>${modo}</strong> cargados en memoria para hoy. Toca <strong>🔄 Actualizar</strong> o contacta al moderador si falta el Excel del día.</div>`;
-        box.classList.remove('hidden');
-        return;
-      }
       const matches = pool
         .map(v => {
           const idN = String(v.idViaje || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -1059,22 +1076,47 @@
         .slice(0, 12)
         .map(x => x.v);
 
-      if (matches.length === 0) {
-        box.classList.add('hidden');
+      if (matches.length > 0) {
+        renderizarSugerenciasAutocompletado(ctx, matches);
         return;
       }
-      window['_acMatches_' + ctx] = matches;
-      box.innerHTML = matches.map((v, i) => `
-        <div onclick="event.stopPropagation(); seleccionarAutocompletado('${ctx}', ${i})" style="padding:10px 12px; border-bottom:1px solid #e2e8f0; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div>
-            <strong style="font-size:14px; color:#020617;">${v.vehiculoSecundario || v.vehiculo}</strong>
-            <span style="font-size:12px; color:#334155;"> · ${v.eett}</span>
-            <div style="font-size:11px; color:#475569;">Viaje <strong>${v.idViaje}</strong> · <strong style="color:#0369a1;">📅 ${v.jornada || 'Sin fecha'}</strong> · ${v.depositoOrigen} → ${v.depositoDestino} · ${v.palletsDespachados || v.palletsPlanificados || 0} pal</div>
-          </div>
-          <span class="pill ${v.tipoOperacion === 'CARGA' ? 'pill-amber' : 'pill-green'}">${v.tipoOperacion}</span>
-        </div>
-      `).join('');
-      box.classList.remove('hidden');
+
+      if (val.length >= 3 && currentUser && currentUser.correo && !estaModoOffline()) {
+        if (pool.length === 0) {
+          box.innerHTML = `<div style="padding:10px 12px; font-size:12px; color:#0369a1; background:#f0f9ff;">⏳ Buscando sugerencias de <strong>${modo}</strong> para <strong>${val}</strong>...</div>`;
+          box.classList.remove('hidden');
+        }
+        window['_acTimer_' + ctx] = setTimeout(async () => {
+          const curVal = (document.getElementById(inpId).value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (curVal !== val) return;
+          try {
+            const res = await apiCall('buscarPatente', val, currentUser.correo, false, modo);
+            const latestVal = (document.getElementById(inpId).value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (latestVal !== val) return;
+            const srvMatches = (res && res.viajes ? res.viajes : []).slice(0, 12);
+            if (srvMatches.length > 0) {
+              renderizarSugerenciasAutocompletado(ctx, srvMatches);
+            } else if (pool.length === 0) {
+              box.innerHTML = `<div style="padding:10px 12px; font-size:12px; color:#92400e; background:#fef3c7;">ℹ️ Sin viajes de <strong>${modo}</strong> para "${val}". Toca <strong>🔄 Actualizar</strong> o contacta al moderador si falta el Excel del día.</div>`;
+              box.classList.remove('hidden');
+            } else {
+              box.classList.add('hidden');
+            }
+          } catch (e) {
+            if (pool.length === 0) {
+              box.innerHTML = `<div style="padding:10px 12px; font-size:12px; color:#92400e; background:#fef3c7;">ℹ️ Sin viajes de <strong>${modo}</strong> cargados en memoria para hoy. Toca <strong>🔄 Actualizar</strong> o contacta al moderador si falta el Excel del día.</div>`;
+              box.classList.remove('hidden');
+            } else {
+              box.classList.add('hidden');
+            }
+          }
+        }, 350);
+      } else if (pool.length === 0) {
+        box.innerHTML = `<div style="padding:10px 12px; font-size:12px; color:#92400e; background:#fef3c7;">ℹ️ Sin viajes de <strong>${modo}</strong> cargados en memoria para hoy. Toca <strong>🔄 Actualizar</strong> o contacta al moderador si falta el Excel del día.</div>`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
     }
 
     function seleccionarAutocompletado(ctx, idx) {
@@ -1677,8 +1719,10 @@
             }
             return prio < 99 ? { v, prio } : null;
           }).filter(Boolean).sort((a, b) => a.prio - b.prio).map(x => x.v);
-        mostrarResultadosBusqueda(localMatches, pat);
-        return;
+        if (localMatches.length > 0) {
+          mostrarResultadosBusqueda(localMatches, pat);
+          return;
+        }
       }
 
       const btn = document.getElementById('btn-buscar-patente');
@@ -2404,8 +2448,10 @@
             }
             return prio < 99 ? { v, prio } : null;
           }).filter(Boolean).sort((a, b) => a.prio - b.prio).map(x => x.v);
-        mostrarResultadosManual(localMatches, pat);
-        return;
+        if (localMatches.length > 0) {
+          mostrarResultadosManual(localMatches, pat);
+          return;
+        }
       }
 
       const btn = document.getElementById('man-btn-buscar');
