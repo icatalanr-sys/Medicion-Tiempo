@@ -217,7 +217,7 @@
           </div>
 
           <div style="margin-bottom:12px; display:flex; align-items:center; gap:8px; font-size:13px;">
-            <input type="checkbox" id="chk-todos-dep" style="width:auto;" />
+            <input type="checkbox" id="chk-todos-dep" style="width:auto;" checked onchange="onInputAutocompletar('toma')" />
             <label for="chk-todos-dep" style="margin:0; text-transform:none; font-weight:500;">Incluir viajes donde PN8000 no es Depósito Origen</label>
           </div>
 
@@ -316,7 +316,7 @@
           </div>
 
           <div style="margin-bottom:12px; display:flex; align-items:center; gap:8px; font-size:13px;">
-            <input type="checkbox" id="man-chk-todos-dep" style="width:auto;" />
+            <input type="checkbox" id="man-chk-todos-dep" style="width:auto;" checked onchange="onInputAutocompletar('manual')" />
             <label for="man-chk-todos-dep" style="margin:0; text-transform:none; font-weight:500;">Incluir viajes donde PN8000 no es Depósito Origen</label>
           </div>
 
@@ -537,7 +537,7 @@
     <div id="mw-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 
-  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.27 · Novedades</button>
+  <button type="button" id="badge-app-version" onclick="abrirModalNovedades()" title="Ver notas de actualización" style="position:fixed; bottom:8px; right:10px; z-index:90; background:rgba(15,23,42,0.82); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.2);">🆕 v4.28 · Novedades</button>
 
   <!-- MODAL GUÍA RÁPIDA PASO A PASO -->
   <div id="modal-guia" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:325; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalGuia()">
@@ -576,7 +576,7 @@
   <div id="modal-novedades" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:320; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this) cerrarModalNovedades()">
     <div class="card" style="width:100%; max-width:520px; max-height:85vh; overflow-y:auto; margin:0; border:2px solid var(--primary);">
       <div class="card-title">
-                        <span>🚀 Novedades y Actualizaciones (v4.27)</span>
+                        <span>🚀 Novedades y Actualizaciones (v4.28)</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalNovedades()">✕</button>
       </div>
       <div id="apk-status-box" style="margin-bottom:12px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:13px;"></div>
@@ -664,7 +664,7 @@
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwcS_MhVJN53YzKW7vGoLOCHt6WRuGv_zA8hKX3epi6X456P5pP09OrnS8A1-kogkH8nA/exec';
-    const CLIENT_APP_VERSION = '4.27';
+    const CLIENT_APP_VERSION = '4.28';
     const APK_DOWNLOAD_URL = 'https://icatalanr-sys.github.io/Medicion-Tiempo/CCU-Tiempos.apk';
     let latestApkVersionServer = '2.5';
     const STORAGE_SESSION_KEY = 'pn8000_pwa_session';
@@ -1056,7 +1056,15 @@
         if (box) box.classList.add('hidden');
         return;
       }
-      const pool = viajesLocales.filter(v => v.tipoOperacion === modo);
+      const incluirOtros = !!(document.getElementById(ctx === 'manual' ? 'man-chk-todos-dep' : 'chk-todos-dep') || {}).checked;
+      const plantaObj = String((appConfig && appConfig.PLANTA_OBJETIVO) || 'PN8000').toUpperCase();
+      const pool = viajesLocales.filter(v => {
+        if (v.tipoOperacion !== modo) return false;
+        if (modo === 'CARGA' && !incluirOtros) {
+          return v.esPlantaOrigen !== false && String(v.depositoOrigen || '').toUpperCase() === plantaObj;
+        }
+        return true;
+      });
       const matches = pool
         .map(v => {
           const idN = String(v.idViaje || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -1090,7 +1098,7 @@
           const curVal = (document.getElementById(inpId).value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
           if (curVal !== val) return;
           try {
-            const res = await apiCall('buscarPatente', val, currentUser.correo, false, modo);
+            const res = await apiCall('buscarPatente', val, currentUser.correo, incluirOtros, modo);
             const latestVal = (document.getElementById(inpId).value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (latestVal !== val) return;
             const srvMatches = (res && res.viajes ? res.viajes : []).slice(0, 12);
